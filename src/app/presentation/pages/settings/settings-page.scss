@@ -48,6 +48,31 @@
   cursor: pointer;
 }
 
+.reminder {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 0; // the time row brings its own height
+}
+
+.time-select {
+  min-height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-background);
+  color: inherit;
+  font: inherit;
+  font-size: 17px; // 16px or more stops iOS from zooming in on focus
+}
+
+.link-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
 .danger {
   color: var(--color-accent-text);
 }

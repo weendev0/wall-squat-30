@@ -8,7 +8,7 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:ci": "ng test --watch=false --coverage",
-    "build:pages": "ng build --base-href /wall-squat-30/ && cp dist/wall-squat-30/browser/index.html dist/wall-squat-30/browser/404.html"
+    "build:pages": "ng build --base-href /wall-squat-30/ && cp dist/wall-squat-30/browser/index.html dist/wall-squat-30/browser/404.html && node tools/make-reminder-files.mjs dist/wall-squat-30/browser"
   },
   "private": true,
   "packageManager": "npm@10.9.9",
@@ -29,6 +29,7 @@
     "@angular/cli": "^21.2.31",
     "@angular/compiler-cli": "^21.2.0",
     "@vitest/coverage-v8": "^4.1.12",
+    "esbuild": "^0.28.1",
     "fake-indexeddb": "^6.2.8",
     "jsdom": "^28.0.0",
     "prettier": "^3.8.1",
