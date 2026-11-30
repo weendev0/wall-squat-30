@@ -13,6 +13,7 @@ import { GetTimedOverviewsUseCase } from '../use-cases/get-timed-overviews.use-c
 import { MarkCelebrationShownUseCase } from '../use-cases/mark-celebration-shown.use-case';
 import { RecordAttemptUseCase } from '../use-cases/record-attempt.use-case';
 import { ResetHistoryUseCase } from '../use-cases/reset-history.use-case';
+import { RestartChallengeUseCase } from '../use-cases/restart-challenge.use-case';
 import { StartChallengeUseCase } from '../use-cases/start-challenge.use-case';
 import { StartCheckOffChallengeUseCase } from '../use-cases/start-check-off-challenge.use-case';
 import { UndoCheckInUseCase } from '../use-cases/undo-check-in.use-case';
@@ -65,6 +66,7 @@ export function createTestApp(startDate = '2026-11-16') {
     recordAttempt: new RecordAttemptUseCase(challenges, attempts, clock, ids),
     deleteAttempt: new DeleteAttemptUseCase(attempts),
     markCelebrationShown: new MarkCelebrationShownUseCase(challenges),
+    restartChallenge: new RestartChallengeUseCase(challenges, clock, ids),
     resetHistory: new ResetHistoryUseCase(
       challenges,
       attempts,

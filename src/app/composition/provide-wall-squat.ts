@@ -29,6 +29,7 @@ import {
   RecordAttemptUseCase,
   ResultSharer,
   ResetHistoryUseCase,
+  RestartChallengeUseCase,
   ScreenWakeLock,
   ShareImageRenderer,
   SoundPlayer,
@@ -162,6 +163,15 @@ export function provideWallSquat(): EnvironmentProviders {
           inject(CHECK_IN_REPOSITORY),
           inject(TIMED_CATEGORY_REPOSITORY),
           inject(CHECK_OFF_CATEGORY_REPOSITORY),
+        ),
+    },
+    {
+      provide: RestartChallengeUseCase,
+      useFactory: () =>
+        new RestartChallengeUseCase(
+          inject(CHALLENGE_REPOSITORY),
+          inject(CLOCK),
+          inject(ID_GENERATOR),
         ),
     },
     {
