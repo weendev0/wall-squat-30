@@ -51,6 +51,10 @@ export class InMemoryChallengeRepository implements ChallengeRepository {
     this.items.set(challenge.id, challenge);
   }
 
+  async delete(id: string): Promise<void> {
+    this.items.delete(id);
+  }
+
   async deleteAll(): Promise<void> {
     this.items.clear();
   }
@@ -77,6 +81,12 @@ export class InMemoryAttemptRepository implements AttemptRepository {
 
   async delete(id: string): Promise<void> {
     this.items.delete(id);
+  }
+
+  async deleteByChallenge(challengeId: string): Promise<void> {
+    for (const item of await this.findByChallenge(challengeId)) {
+      this.items.delete(item.id);
+    }
   }
 
   async deleteAll(): Promise<void> {
@@ -106,6 +116,12 @@ export class InMemoryCheckInRepository implements CheckInRepository {
 
   async delete(id: string): Promise<void> {
     this.items.delete(id);
+  }
+
+  async deleteByChallenge(challengeId: string): Promise<void> {
+    for (const item of await this.findByChallenge(challengeId)) {
+      this.items.delete(item.id);
+    }
   }
 
   async deleteAll(): Promise<void> {

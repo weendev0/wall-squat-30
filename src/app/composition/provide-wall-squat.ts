@@ -28,6 +28,7 @@ import {
   MarkCelebrationShownUseCase,
   RecordAttemptUseCase,
   ResultSharer,
+  DeleteChallengeUseCase,
   ResetHistoryUseCase,
   RestartChallengeUseCase,
   ScreenWakeLock,
@@ -172,6 +173,15 @@ export function provideWallSquat(): EnvironmentProviders {
           inject(CHALLENGE_REPOSITORY),
           inject(CLOCK),
           inject(ID_GENERATOR),
+        ),
+    },
+    {
+      provide: DeleteChallengeUseCase,
+      useFactory: () =>
+        new DeleteChallengeUseCase(
+          inject(CHALLENGE_REPOSITORY),
+          inject(ATTEMPT_REPOSITORY),
+          inject(CHECK_IN_REPOSITORY),
         ),
     },
     {

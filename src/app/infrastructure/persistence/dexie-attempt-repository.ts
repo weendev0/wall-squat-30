@@ -26,6 +26,10 @@ export class DexieAttemptRepository implements AttemptRepository {
     await this.database.attempts.delete(id);
   }
 
+  async deleteByChallenge(challengeId: string): Promise<void> {
+    await this.database.attempts.where('challengeId').equals(challengeId).delete();
+  }
+
   async deleteAll(): Promise<void> {
     await this.database.attempts.clear();
   }

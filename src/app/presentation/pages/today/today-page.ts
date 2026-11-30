@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CheckOffOverview, TimedOverview } from '../../../application';
-import { CheckIn, DayResult, formatDuration, isCountedGoal } from '../../../domain';
+import { CheckIn, DayResult, DomainError, formatDuration, isCountedGoal } from '../../../domain';
 import { CLOCK, SOUND_PLAYER } from '../../../composition/provide-wall-squat';
 import { ShareIcon } from '../../share/share-icon';
 import { ShareSheet } from '../../share/share-sheet';
@@ -10,7 +10,10 @@ import {
   ShareTarget,
   timedTodayShareTarget,
 } from '../../share/share-target';
+import { ChallengeActionsSheet } from '../../shared/challenge-actions-sheet';
 import { ChallengeCard } from '../../shared/challenge-card';
+import { LongPress } from '../../shared/long-press';
+import { SwipeReveal } from '../../shared/swipe-reveal';
 import { CategoryLook, challengeLook } from '../../shared/challenge-category';
 import { shortDateLabel } from '../../shared/date-label';
 import { singular } from '../../shared/singular';
@@ -38,6 +41,15 @@ interface CheckOffCard {
   readonly counter: Counter | null;
 }
 
+/** BR-32: the challenge whose press-and-hold menu is open. */
+interface ActionsTarget {
+  readonly challengeId: string;
+  readonly name: string;
+  readonly dayNumber: number;
+  /** Which store owns the challenge, so restart and delete go to the right one. */
+  readonly kind: 'timed' | 'check-off';
+}
+
 /** BR-23: today's count on a counted card. */
 interface Counter {
   readonly count: number;
@@ -51,12 +63,22 @@ interface Counter {
  * Screens 1 and 12: every running challenge, each on its own card (BR-13, BR-16).
  * A timed card starts its timer; a check-off card opens Check-in.
  * BR-31: every card can be shared at any time: today's result once done, else the progress.
- * Share stays hidden until the card is tapped, so the cards stay calm.
+ * Share sits behind the card: swipe the card left to uncover it.
+ * BR-32: press and hold a card for a second to restart or delete that challenge.
  */
 
 @Component({
   selector: 'app-today-page',
-  imports: [ChallengeCard, DurationPipe, RouterLink, ShareIcon, ShareSheet],
+  imports: [
+    ChallengeActionsSheet,
+    ChallengeCard,
+    DurationPipe,
+    LongPress,
+    RouterLink,
+    ShareIcon,
+    ShareSheet,
+    SwipeReveal,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './today-page.html',
   styleUrl: './today-page.scss',
@@ -72,6 +94,9 @@ export class TodayPage {
   protected readonly shareOpenFor = signal<string | null>(null);
   /** The card on the open share sheet, or null when it is closed. */
   protected readonly shareTarget = signal<ShareTarget | null>(null);
+  /** BR-32: the card whose Restart / Delete menu is open, or null when none is. */
+  protected readonly actionsTarget = signal<ActionsTarget | null>(null);
+  protected readonly actionsError = signal('');
   protected readonly savedNotice = computed(() => {
     const notice = this.challengeStore.savedNotice();
     if (notice === null) {
@@ -144,15 +169,9 @@ export class TodayPage {
     await this.checkOffStore.checkIn({ challengeId: card.overview.challenge.id, count });
   }
 
-  /**
-   * BR-31: tapping a card shows its Share button; tapping it again, or another card, hides it.
-   * Taps on the card's own buttons and links (START, Done, +1, Count & note) do only their job.
-   */
-  protected toggleShare(challengeId: string, event: Event): void {
-    if (isOnControl(event)) {
-      return;
-    }
-    this.shareOpenFor.update((openFor) => (openFor === challengeId ? null : challengeId));
+  /** BR-31: a swipe opened or closed a card. Opening one closes any other. */
+  protected setShareOpen(challengeId: string, open: boolean): void {
+    this.shareOpenFor.set(open ? challengeId : null);
   }
 
   protected shareTimed(card: TimedCard): void {
@@ -165,6 +184,44 @@ export class TodayPage {
 
   protected closeShare(): void {
     this.shareTarget.set(null);
+  }
+
+  /** BR-32: a card was pressed for a second: open its Restart / Delete menu. */
+  protected openActions(target: ActionsTarget): void {
+    this.shareOpenFor.set(null);
+    this.actionsError.set('');
+    this.actionsTarget.set(target);
+  }
+
+  protected closeActions(): void {
+    this.actionsTarget.set(null);
+  }
+
+  /** BR-31: day 1 starts today; the card stays on Today with a fresh 30 days. */
+  protected restart(target: ActionsTarget): Promise<void> {
+    return this.runAction(() => this.storeOf(target).restart(target.challengeId));
+  }
+
+  /** BR-32: the challenge and all its history are removed; its card leaves Today. */
+  protected delete(target: ActionsTarget): Promise<void> {
+    return this.runAction(() => this.storeOf(target).delete(target.challengeId));
+  }
+
+  private storeOf(target: ActionsTarget): ChallengeStore | CheckOffStore {
+    return target.kind === 'timed' ? this.challengeStore : this.checkOffStore;
+  }
+
+  /** Closes the menu once the work is done, or keeps it open with the reason it failed. */
+  private async runAction(action: () => Promise<unknown>): Promise<void> {
+    this.actionsError.set('');
+    try {
+      await action();
+      this.actionsTarget.set(null);
+    } catch (error) {
+      this.actionsError.set(
+        error instanceof DomainError ? error.message : 'Something went wrong. Try again.',
+      );
+    }
   }
 
   protected dismissNotice(): void {
@@ -184,11 +241,6 @@ function timedDetail(overview: TimedOverview, today: DayResult): string {
   }
   const attempts = `${today.attemptCount} ${today.attemptCount === 1 ? 'attempt' : 'attempts'}`;
   return `${target} · best today ${formatDuration(today.bestSeconds)} · ${attempts}`;
-}
-
-/** True when the tap landed on a button or link inside the card. */
-function isOnControl(event: Event): boolean {
-  return event.target instanceof Element && event.target.closest('button, a') !== null;
 }
 
 /** Just Done: the note or whether it is done. Counted: "3 of 8 glasses", then the note. */

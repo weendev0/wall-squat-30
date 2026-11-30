@@ -9,5 +9,7 @@ export interface CheckInRepository {
   /** Inserts or replaces the check-in with the same id. */
   save(checkIn: CheckIn): Promise<void>;
   delete(id: string): Promise<void>;
+  /** Removes everything recorded for one challenge. */
+  deleteByChallenge(challengeId: string): Promise<void>;
   deleteAll(): Promise<void>;
 }

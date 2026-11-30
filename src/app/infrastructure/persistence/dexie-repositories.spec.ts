@@ -132,6 +132,23 @@ describe('Dexie repositories', () => {
     expect(await categories.findAll()).toEqual([]);
   });
 
+  it('BR-32: deletes one challenge with its attempts and check-ins, and nothing else', async () => {
+    const other = { ...attempt, id: 'a2', challengeId: 'other' };
+    await challenges.save(challenge);
+    await challenges.save(reading);
+    await attempts.save(attempt);
+    await attempts.save(other);
+    await checkIns.save(checkIn);
+
+    await attempts.deleteByChallenge('c1');
+    await checkIns.deleteByChallenge('r1');
+    await challenges.delete('c1');
+
+    expect(await challenges.findAll()).toEqual([reading]);
+    expect(await attempts.findAll()).toEqual([other]);
+    expect(await checkIns.findAll()).toEqual([]);
+  });
+
   it('clears everything on reset', async () => {
     await challenges.save(challenge);
     await attempts.save(attempt);

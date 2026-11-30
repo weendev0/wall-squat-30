@@ -7,5 +7,7 @@ export interface AttemptRepository {
   findById(id: string): Promise<Attempt | null>;
   save(attempt: Attempt): Promise<void>;
   delete(id: string): Promise<void>;
+  /** Removes everything recorded for one challenge. */
+  deleteByChallenge(challengeId: string): Promise<void>;
   deleteAll(): Promise<void>;
 }

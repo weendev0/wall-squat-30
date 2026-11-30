@@ -35,9 +35,26 @@ describe('Share sheet', () => {
     await screen.harness.fixture.whenStable();
   }
 
-  /** BR-31: Share shows once the card is tapped. */
+  /** Drags the card 150px sideways, like a thumb on the iPhone. */
+  async function swipe(screen: Screen, name: string, direction: 'left' | 'right') {
+    const card = screen.harness.routeNativeElement!.querySelector(`[aria-label="${name}"]`)!;
+    const content = card.closest('.content')!;
+    const xs = direction === 'left' ? [300, 220, 150] : [150, 230, 300];
+    for (const [type, clientX] of [
+      ['pointerdown', xs[0]],
+      ['pointermove', xs[1]],
+      ['pointermove', xs[2]],
+      ['pointerup', xs[2]],
+    ] as const) {
+      content.dispatchEvent(new PointerEvent(type, { clientX, clientY: 100, bubbles: true }));
+    }
+    await screen.harness.fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve)); // the next tap comes a moment later
+  }
+
+  /** BR-31: Share sits behind the card until it is swiped left. */
   async function shareFromToday(screen: Screen, name: string) {
-    await tapCard(screen, name);
+    await swipe(screen, name, 'left');
     await screen.click(`Share ${name}`);
   }
 
@@ -45,23 +62,31 @@ describe('Share sheet', () => {
     return screen.harness.routeNativeElement!.querySelector<HTMLInputElement>('.note-switch input');
   }
 
-  it('shows Share only after tapping the card, and hides it on a second tap', async () => {
+  it('uncovers Share when the card is swiped left, and covers it again on a swipe right', async () => {
     const screen = await openScreen('/today');
     expect(screen.hasButton('Share Atomic Habits')).toBe(false);
 
-    await tapCard(screen, 'Atomic Habits');
+    await swipe(screen, 'Atomic Habits', 'left');
     expect(screen.hasButton('Share Atomic Habits')).toBe(true);
 
-    await tapCard(screen, 'Atomic Habits');
+    await swipe(screen, 'Atomic Habits', 'right');
     expect(screen.hasButton('Share Atomic Habits')).toBe(false);
   });
 
-  it('moves Share to the card tapped last', async () => {
-    await createChallengeHistory(fakes, [], 8); // Wall Squat runs next to Atomic Habits
+  it('does not uncover Share on a tap', async () => {
     const screen = await openScreen('/today');
 
     await tapCard(screen, 'Atomic Habits');
-    await tapCard(screen, 'Wall Squat');
+
+    expect(screen.hasButton('Share Atomic Habits')).toBe(false);
+  });
+
+  it('keeps one card open at a time', async () => {
+    await createChallengeHistory(fakes, [], 8); // Wall Squat runs next to Atomic Habits
+    const screen = await openScreen('/today');
+    await swipe(screen, 'Atomic Habits', 'left');
+
+    await swipe(screen, 'Wall Squat', 'left');
 
     expect(screen.hasButton('Share Wall Squat')).toBe(true);
     expect(screen.hasButton('Share Atomic Habits')).toBe(false);

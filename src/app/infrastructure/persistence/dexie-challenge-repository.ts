@@ -22,6 +22,10 @@ export class DexieChallengeRepository implements ChallengeRepository {
     await this.database.challenges.put(challenge);
   }
 
+  async delete(id: string): Promise<void> {
+    await this.database.challenges.delete(id);
+  }
+
   async deleteAll(): Promise<void> {
     await this.database.challenges.clear();
   }

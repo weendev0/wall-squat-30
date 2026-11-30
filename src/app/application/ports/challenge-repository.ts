@@ -9,5 +9,6 @@ export interface ChallengeRepository {
   findAll(): Promise<Challenge[]>;
   /** Inserts or replaces the challenge with the same id. */
   save(challenge: Challenge): Promise<void>;
+  delete(id: string): Promise<void>;
   deleteAll(): Promise<void>;
 }

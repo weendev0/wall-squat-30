@@ -116,29 +116,24 @@
   font-weight: 700;
 }
 
-// BR-31: tapping a card shows its Share button, at any time.
+// BR-31: Share waits behind each card; swiping the card left (or tapping it) uncovers it.
 app-challenge-card {
   display: block;
-  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.share-row {
-  display: flex;
-  justify-content: flex-end;
-}
 
-.share-button {
-  display: inline-flex;
+.swipe-share {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 6px 14px;
-  border: 1.5px solid var(--tone);
-  border-radius: 999px;
-  background: transparent;
+  border: 0;
+  background: var(--tone-dim);
   color: var(--tone-ink);
   font: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
 }
