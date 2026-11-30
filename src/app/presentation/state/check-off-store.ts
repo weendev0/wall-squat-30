@@ -5,6 +5,7 @@ import {
   CheckOffOverview,
   GetCheckOffOverviewsUseCase,
   MarkCelebrationShownUseCase,
+  RestartChallengeUseCase,
   StartCheckOffChallengeInput,
   StartCheckOffChallengeUseCase,
   UndoCheckInUseCase,
@@ -23,6 +24,7 @@ export class CheckOffStore {
   private readonly checkInUseCase = inject(CheckInUseCase);
   private readonly undoUseCase = inject(UndoCheckInUseCase);
   private readonly markCelebrationShownUseCase = inject(MarkCelebrationShownUseCase);
+  private readonly restartUseCase = inject(RestartChallengeUseCase);
   private readonly badgeNotices = inject(BadgeNoticeStore);
 
   private readonly overviewsState = signal<readonly CheckOffOverview[]>([]);
@@ -74,6 +76,13 @@ export class CheckOffStore {
   async undoCheckIn(challengeId: string, dayNumber: number): Promise<void> {
     await this.undoUseCase.execute(challengeId, dayNumber);
     await this.load();
+  }
+
+  /** BR-31: starts the challenge again at day 1 today. Returns the id of the new run. */
+  async restart(challengeId: string): Promise<string> {
+    const newRun = await this.restartUseCase.execute(challengeId);
+    await this.load();
+    return newRun.id;
   }
 
   async markCelebrationShown(challengeId: string): Promise<void> {

@@ -59,7 +59,7 @@ export class SessionsPage implements OnInit {
       case 'current':
         return history.filter((sessions) => sessions.challenge.status === 'active');
       case 'past':
-        return history.filter((sessions) => sessions.challenge.status === 'completed');
+        return history.filter((sessions) => sessions.challenge.status !== 'active'); // finished or restarted
       case 'all':
         return history;
     }
@@ -78,7 +78,8 @@ export class SessionsPage implements OnInit {
     const start = shortDateLabel(challenge.startDate);
     const increase = describeTargetIncrease(challenge.targetIncrease); // BR-28, e.g. "+5s every 7 days"
     const target = `target ${formatDuration(challenge.targetSeconds)}${increase ? ` ${increase}` : ''}`;
-    return `${challenge.name} · started ${start} · ${target} · ${attemptCount} ${
+    const restarted = challenge.status === 'restarted' ? ' · restarted' : ''; // BR-31
+    return `${challenge.name} · started ${start}${restarted} · ${target} · ${attemptCount} ${
       attemptCount === 1 ? 'attempt' : 'attempts'
     } over ${days.length} ${days.length === 1 ? 'day' : 'days'} · ${missedDayCount} missed`;
   }

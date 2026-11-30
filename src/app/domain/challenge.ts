@@ -14,7 +14,12 @@ import { DomainError } from './domain-error';
 import { addDays, assertLocalDate, daysBetween, LocalDate } from './local-date';
 import { createTargetIncrease, TargetIncrease, targetForDay } from './target-increase';
 
-export type ChallengeStatus = 'active' | 'completed';
+/**
+ * - active: still running
+ * - completed: day 30 has passed (BR-10)
+ * - restarted: the user ended it early to begin again at day 1 (BR-31)
+ */
+export type ChallengeStatus = 'active' | 'completed' | 'restarted';
 
 /**
  * The two kinds of challenge (BR-13):
@@ -40,7 +45,7 @@ interface ChallengeBase {
   /** BR-01: Day 1 is the day the user pressed Start challenge. */
   readonly startDate: LocalDate;
   readonly status: ChallengeStatus;
-  /** Set when the challenge ends after day 30 (BR-10). */
+  /** The day the challenge ended: after day 30 (BR-10) or when restarted (BR-31). */
   readonly completedOn: LocalDate | null;
   /** BR-10: the celebration screen is shown only once. */
   readonly celebrationShown: boolean;
@@ -215,6 +220,41 @@ export function completeChallenge<T extends Challenge>(challenge: T, today: Loca
     throw new DomainError('A challenge can only be completed after day 30.');
   }
   return { ...challenge, status: 'completed', completedOn: today };
+}
+
+/** BR-31: the run that ended and the new run that replaces it. */
+export interface ChallengeRestart<T extends Challenge> {
+  /** The old run, kept in history with status 'restarted'. */
+  readonly endedRun: T;
+  /** The new run: same settings, day 1 is today. */
+  readonly newRun: T;
+}
+
+/**
+ * BR-31: ends a running challenge early and starts it again at day 1 today.
+ * The new run copies every setting (name, category, target, target increase, goal),
+ * so only its id, start date and status differ. The ended run never shows a celebration.
+ */
+export function restartChallenge<T extends Challenge>(
+  challenge: T,
+  today: LocalDate,
+  newId: string,
+): ChallengeRestart<T> {
+  assertLocalDate(today);
+  if (challenge.status !== 'active' || hasChallengeEnded(challenge, today)) {
+    throw new DomainError('Only a running challenge can be restarted.');
+  }
+  return {
+    endedRun: { ...challenge, status: 'restarted', completedOn: today, celebrationShown: true },
+    newRun: {
+      ...challenge,
+      id: newId,
+      startDate: today,
+      status: 'active',
+      completedOn: null,
+      celebrationShown: false,
+    },
+  };
 }
 
 /** BR-10: remembers that the celebration was shown, so it never shows twice. */

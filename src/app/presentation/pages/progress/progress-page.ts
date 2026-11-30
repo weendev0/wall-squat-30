@@ -1,14 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import {
   CHALLENGE_LENGTH_DAYS,
   DayResult,
   DayStatus,
   describeTargetIncrease,
+  DomainError,
   formatDuration,
 } from '../../../domain';
 import { BadgeShelf } from '../../shared/badge-shelf';
 import { DurationPipe } from '../../shared/duration.pipe';
+import { RestartChallenge } from '../../shared/restart-challenge';
 import { nextRaiseLabel } from '../../shared/target-label';
 import { shortDateLabel } from '../../shared/date-label';
 import { ChallengeTabs, selectedChallenge } from '../../shared/challenge-tabs';
@@ -37,24 +39,42 @@ interface MakeUpSuggestion {
   readonly reason: string;
 }
 
+/** BR-31: the running challenge the Restart button applies to. */
+interface RestartTarget {
+  readonly id: string;
+  readonly kind: 'timed' | 'checkoff';
+  readonly name: string;
+  readonly dayNumber: number;
+}
+
 /**
  * Screens 4 and 15: the 30-day grid with today's result, the totals and the next make-up.
  * Tabs at the top switch between challenges; a check-off challenge shows CheckOffProgress.
+ * BR-31: Restart challenge at the bottom starts the selected challenge again at day 1.
  */
 @Component({
   selector: 'app-progress-page',
-  imports: [BadgeShelf, ChallengeTabs, CheckOffProgress, DurationPipe, RouterLink],
+  imports: [
+    BadgeShelf,
+    ChallengeTabs,
+    CheckOffProgress,
+    DurationPipe,
+    RestartChallenge,
+    RouterLink,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './progress-page.html',
   styleUrl: './progress-page.scss',
 })
 export class ProgressPage {
   private readonly store = inject(ChallengeStore);
+  private readonly checkOffStore = inject(CheckOffStore);
+  private readonly router = inject(Router);
 
   /** From ?challenge=<id>, set by the tabs. */
   readonly challenge = input<string>();
 
-  protected readonly checkOffs = inject(CheckOffStore).active;
+  protected readonly checkOffs = this.checkOffStore.active;
   protected readonly selected = selectedChallenge(
     this.challenge,
     this.store.active,
@@ -133,6 +153,38 @@ export class ProgressPage {
         : `Day ${dayNumber} was under target (${formatDuration(day.bestSeconds ?? 0)})`;
     return { dayNumber, reason };
   });
+
+  /** BR-31: the selected challenge while it is still running, or null. */
+  protected readonly restartTarget = computed<RestartTarget | null>(() => {
+    const timed = this.selected.timed();
+    const checkOff = this.selected.checkOff();
+    const overview = timed ?? checkOff;
+    if (overview === null || overview.todayDayNumber === null) {
+      return null;
+    }
+    return {
+      id: overview.challenge.id,
+      kind: timed !== null ? 'timed' : 'checkoff',
+      name: overview.challenge.name,
+      dayNumber: overview.todayDayNumber,
+    };
+  });
+
+  protected readonly restartError = signal('');
+
+  /** BR-31: restarts the challenge, then shows the new run's day 1. */
+  protected async restart(target: RestartTarget): Promise<void> {
+    this.restartError.set('');
+    try {
+      const store = target.kind === 'timed' ? this.store : this.checkOffStore;
+      const newRunId = await store.restart(target.id);
+      await this.router.navigate(['/progress'], { queryParams: { challenge: newRunId } });
+    } catch (error) {
+      this.restartError.set(
+        error instanceof DomainError ? error.message : 'Could not restart. Try again.',
+      );
+    }
+  }
 
   private countPastDays(status: DayStatus): number {
     const overview = this.overview();

@@ -9,6 +9,7 @@ import {
   isMakeUpDay,
   isTimedChallenge,
   markCelebrationShown,
+  restartChallenge,
 } from './challenge';
 import { DomainError } from './domain-error';
 import {
@@ -156,5 +157,50 @@ describe('BR-21, BR-22: a challenge in your own category', () => {
 
   it('a built-in category is Just Done', () => {
     expect(aCheckOffChallenge()).toMatchObject({ customCategoryId: null, dailyGoal: 1, unit: '' });
+  });
+
+  describe('BR-31: restart a running challenge', () => {
+    const today = '2026-11-21'; // Day 6
+
+    it('ends the old run as restarted today, without a celebration', () => {
+      const { endedRun } = restartChallenge(aChallenge(), today, 'challenge-2');
+      expect(endedRun).toMatchObject({
+        id: 'challenge-1',
+        status: 'restarted',
+        completedOn: today,
+        celebrationShown: true,
+      });
+    });
+
+    it('starts a new run at day 1 today with the same settings', () => {
+      const increase = { stepSeconds: 5, everyDays: 7, maxSeconds: null };
+      const challenge = aChallenge({ targetSeconds: 75, targetIncrease: increase });
+
+      const { newRun } = restartChallenge(challenge, today, 'challenge-2');
+
+      expect(newRun).toEqual({
+        ...challenge,
+        id: 'challenge-2',
+        startDate: today,
+        status: 'active',
+        completedOn: null,
+        celebrationShown: false,
+      });
+      expect(dayNumberOn(newRun, today)).toBe(1);
+    });
+
+    it('keeps the goal and unit of a counted check-off challenge', () => {
+      const { newRun } = restartChallenge(aWaterChallenge(), today, 'water-2');
+      expect(newRun).toMatchObject({ kind: 'checkoff', dailyGoal: 8, unit: 'glasses' });
+    });
+
+    it('refuses a challenge that is no longer running', () => {
+      const finished = completeChallenge(aChallenge(), '2026-12-16');
+      expect(() => restartChallenge(finished, '2026-12-16', 'x')).toThrow(DomainError);
+    });
+
+    it('refuses a challenge whose 30 days are already over', () => {
+      expect(() => restartChallenge(aChallenge(), '2026-12-16', 'x')).toThrow(DomainError);
+    });
   });
 });

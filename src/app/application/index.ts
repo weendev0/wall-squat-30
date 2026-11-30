@@ -18,6 +18,7 @@ export * from './use-cases/get-timed-overviews.use-case';
 export * from './use-cases/mark-celebration-shown.use-case';
 export * from './use-cases/record-attempt.use-case';
 export * from './use-cases/reset-history.use-case';
+export * from './use-cases/restart-challenge.use-case';
 export * from './use-cases/start-challenge.use-case';
 export * from './use-cases/start-check-off-challenge.use-case';
 export * from './use-cases/undo-check-in.use-case';

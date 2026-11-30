@@ -75,6 +75,18 @@ function toneOf(selection: ChallengeSelection): string {
   return challengeLook(selection.overview.challenge, customCategory).toneClass;
 }
 
+/** History also lists ended check-off challenges: "(finished)" or, for BR-31, "(restarted)". */
+function tabLabel(challenge: CheckOffOverview['challenge']): string {
+  switch (challenge.status) {
+    case 'active':
+      return challenge.name;
+    case 'restarted':
+      return `${challenge.name} (restarted)`;
+    case 'completed':
+      return `${challenge.name} (finished)`;
+  }
+}
+
 interface Tab {
   readonly id: string;
   readonly label: string;
@@ -148,7 +160,7 @@ export class ChallengeTabs {
       toneClass: challengeLook(challenge).toneClass,
     }));
     for (const { challenge, customCategory } of this.checkOffs()) {
-      const label = challenge.status === 'active' ? challenge.name : `${challenge.name} (finished)`;
+      const label = tabLabel(challenge);
       tabs.push({
         id: challenge.id,
         label,

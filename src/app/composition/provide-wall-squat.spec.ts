@@ -8,6 +8,7 @@ import {
   MarkCelebrationShownUseCase,
   RecordAttemptUseCase,
   ResetHistoryUseCase,
+  RestartChallengeUseCase,
   StartChallengeUseCase,
 } from '../application';
 import { BrowserFileSharer } from '../infrastructure/device/browser-file-sharer';
@@ -42,6 +43,7 @@ describe('provideWallSquat', () => {
     DeleteAttemptUseCase,
     MarkCelebrationShownUseCase,
     ResetHistoryUseCase,
+    RestartChallengeUseCase,
     ExportHistoryCsvUseCase,
   ];
 

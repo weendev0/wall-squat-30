@@ -104,4 +104,13 @@
     <h1 class="screen-title">Progress</h1>
     <p class="muted">Start a challenge and its 30 days show up here.</p>
   }
+
+  @if (restartTarget(); as target) {
+    <app-restart-challenge
+      [name]="target.name"
+      [dayNumber]="target.dayNumber"
+      [errorMessage]="restartError()"
+      (confirmed)="restart(target)"
+    />
+  }
 </main>
