@@ -14,6 +14,12 @@
     }
   </app-progress-ring>
 
+  @if (timer.beatPersonalBest()) {
+    <p class="personal-best-flash" role="status">
+      <span aria-hidden="true">★</span> New personal best!
+    </p>
+  }
+
   <p class="muted tip">Hold steady. Thighs parallel.</p>
   <p class="muted tip small">
     Beep at 0:30, ticks in the last 3 seconds, then a final beep. The timer keeps counting.

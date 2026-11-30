@@ -1,5 +1,7 @@
 import {
   Attempt,
+  attemptsInSameCategory,
+  bestHoldOf,
   buildDayResults,
   calculateProgress,
   ChallengeProgress,
@@ -23,6 +25,11 @@ export interface TimedOverview {
   readonly todayDayNumber: number | null;
   /** BR-10: true once, right after day 30, until the celebration has been shown. */
   readonly needsCelebration: boolean;
+  /**
+   * BR-17, BR-30: the longest hold ever in this category, across every challenge of it
+   * (null before the first attempt). The Timer flashes "New personal best" past it.
+   */
+  readonly categoryBestSeconds: number | null;
 }
 
 /**
@@ -44,9 +51,10 @@ export class GetTimedOverviewsUseCase {
     const challenges = await Promise.all(shown.map((c) => this.completeIfEnded(c, today)));
     const attempts = await this.attempts.findAll();
 
-    return challenges
-      .sort(runningFirstThenOldest)
-      .map((challenge) => toOverview(challenge, attempts, today));
+    return challenges.sort(runningFirstThenOldest).map((challenge) => ({
+      ...toOverview(challenge, attempts, today),
+      categoryBestSeconds: bestHoldOf(attemptsInSameCategory(challenge, all, attempts)),
+    }));
   }
 
   private async completeIfEnded(
@@ -66,7 +74,7 @@ function toOverview(
   challenge: TimedChallenge,
   allAttempts: readonly Attempt[],
   today: LocalDate,
-): TimedOverview {
+): Omit<TimedOverview, 'categoryBestSeconds'> {
   const attempts = allAttempts.filter((attempt) => attempt.challengeId === challenge.id);
   const days = buildDayResults(challenge, attempts, today);
   const isActive = challenge.status === 'active';

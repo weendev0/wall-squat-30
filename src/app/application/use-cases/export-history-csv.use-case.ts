@@ -8,6 +8,7 @@ import {
   formatDuration,
   isCheckOffChallenge,
   isTimedChallenge,
+  targetOnDay,
   TimedChallenge,
 } from '../../domain';
 import {
@@ -84,7 +85,8 @@ function attemptRow(attempt: Attempt, challenge: TimedChallenge): Row {
       challenge.name,
       challenge.category,
       challenge.startDate,
-      formatDuration(challenge.targetSeconds),
+      // BR-28: the target of the attempt's own day, which may have risen since day 1.
+      formatDuration(targetOnDay(challenge, attempt.dayNumber)),
       String(attempt.dayNumber),
       dateOfDay(challenge, attempt.dayNumber),
       attempt.recordedOn,

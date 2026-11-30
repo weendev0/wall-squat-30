@@ -1,12 +1,12 @@
 import {
   Attempt,
+  attemptsInSameCategory,
   AttemptSource,
   createAttempt,
   dayNumberOn,
   DomainError,
   Feeling,
   isPersonalBest,
-  isSameCategoryName,
   isTimedChallenge,
   isTooShortToKeep,
   TimedChallenge,
@@ -87,13 +87,7 @@ export class RecordAttemptUseCase {
   }
 
   private async attemptsInSameCategory(challenge: TimedChallenge): Promise<Attempt[]> {
-    const sameCategoryIds = new Set(
-      (await this.challenges.findAll())
-        .filter(isTimedChallenge)
-        .filter((other) => isSameCategoryName(other.name, challenge.name))
-        .map((other) => other.id),
-    );
-    const all = await this.attempts.findAll();
-    return all.filter((attempt) => sameCategoryIds.has(attempt.challengeId));
+    const timedChallenges = (await this.challenges.findAll()).filter(isTimedChallenge);
+    return attemptsInSameCategory(challenge, timedChallenges, await this.attempts.findAll());
   }
 }

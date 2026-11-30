@@ -17,6 +17,20 @@ describe('Today screen', () => {
     challengeId = (await TestBed.inject(StartChallengeUseCase).execute(60)).id;
   });
 
+  it("BR-28: shows today's risen target and when it rises next", async () => {
+    const plank = await TestBed.inject(StartChallengeUseCase).execute(45, 'Plank', {
+      stepSeconds: 5,
+      everyDays: 7,
+      maxSeconds: null,
+    });
+    fakes.clock.currentDate = '2026-11-24'; // day 9
+
+    const screen = await openScreen('/today');
+
+    expect(plank.targetIncrease).not.toBeNull();
+    expect(screen.text()).toContain('Target 0:50 · rises to 0:55 on day 15');
+  });
+
   it('shows the day, the target and the numbers of the challenge', async () => {
     fakes.clock.currentDate = '2026-11-17';
     await TestBed.inject(RecordAttemptUseCase).execute({

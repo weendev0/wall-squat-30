@@ -19,8 +19,8 @@ describe('HoldTimer', () => {
   afterEach(() => vi.useRealTimers());
 
   /** Runs the 3-second countdown so the hold is being timed. */
-  function startHold(targetSeconds = 60): void {
-    timer.start(targetSeconds);
+  function startHold(targetSeconds = 60, personalBestSeconds: number | null = null): void {
+    timer.start(targetSeconds, personalBestSeconds);
     vi.advanceTimersByTime(3000);
     sound.played.length = 0;
   }
@@ -81,5 +81,30 @@ describe('HoldTimer', () => {
     vi.advanceTimersByTime(1000);
 
     expect(timer.stop()).toBe(0);
+  });
+
+  describe('BR-30: personal best', () => {
+    it('sparkles once, the first second the hold beats the best', () => {
+      startHold(60, 20);
+
+      vi.advanceTimersByTime(20_000);
+      expect(timer.beatPersonalBest()).toBe(false);
+
+      vi.advanceTimersByTime(1_000);
+      expect(timer.beatPersonalBest()).toBe(true);
+      expect(sound.played).toEqual(['personal-best']);
+
+      vi.advanceTimersByTime(5_000);
+      expect(sound.played).toEqual(['personal-best']);
+    });
+
+    it('never sparkles on the very first attempt', () => {
+      startHold(10, null);
+
+      vi.advanceTimersByTime(30_000);
+
+      expect(timer.beatPersonalBest()).toBe(false);
+      expect(sound.played).not.toContain('personal-best');
+    });
   });
 });

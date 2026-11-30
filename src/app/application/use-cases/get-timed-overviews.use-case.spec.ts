@@ -94,4 +94,36 @@ describe('GetTimedOverviewsUseCase', () => {
       ).rejects.toThrow('outside the challenge');
     });
   });
+
+  it('BR-17, BR-30: gives the best hold of the category, across its challenges', async () => {
+    const app = createTestApp('2026-11-16');
+    const plank = await app.startChallenge.execute(45, 'Plank');
+    const wallSquat = await app.startChallenge.execute(60, 'Wall Squat');
+    await app.recordAttempt.execute({
+      challengeId: plank.id,
+      durationSeconds: 90,
+      source: 'timer',
+    });
+    await app.recordAttempt.execute({
+      challengeId: wallSquat.id,
+      durationSeconds: 70,
+      source: 'timer',
+    });
+
+    const overviews = await app.getTimedOverviews.execute();
+    const bestOf = (id: string) =>
+      overviews.find((overview) => overview.challenge.id === id)!.categoryBestSeconds;
+
+    expect(bestOf(plank.id)).toBe(90);
+    expect(bestOf(wallSquat.id)).toBe(70);
+  });
+
+  it('BR-30: has no best before the first attempt', async () => {
+    const app = createTestApp('2026-11-16');
+    await app.startChallenge.execute();
+
+    const [overview] = await app.getTimedOverviews.execute();
+
+    expect(overview.categoryBestSeconds).toBeNull();
+  });
 });

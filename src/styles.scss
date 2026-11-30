@@ -324,3 +324,10 @@ textarea {
 :root[data-theme='cute'] .button-primary:not(:disabled) {
   box-shadow: 0 4px 0 color-mix(in srgb, var(--color-accent) 70%, #000 12%);
 }
+
+// BR-29, BR-30: badges and the personal best flash share a gold "award" look in both themes.
+:root {
+  --color-award: var(--color-reading);
+  --color-award-dim: var(--color-reading-dim);
+  --color-award-ink: var(--color-reading-soft);
+}

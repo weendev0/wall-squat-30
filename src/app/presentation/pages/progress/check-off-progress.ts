@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { BadgeShelf } from '../../shared/badge-shelf';
 import { CheckOffOverview } from '../../../application';
 import {
   CHALLENGE_LENGTH_DAYS,
@@ -31,7 +32,7 @@ interface CheckOffCell {
  */
 @Component({
   selector: 'app-check-off-progress',
-  imports: [RouterLink],
+  imports: [BadgeShelf, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './check-off-progress.html',
   styleUrl: './progress-page.scss',

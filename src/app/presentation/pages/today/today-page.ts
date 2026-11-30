@@ -10,6 +10,7 @@ import { ChallengeCard } from '../../shared/challenge-card';
 import { CategoryLook, challengeLook } from '../../shared/challenge-category';
 import { shortDateLabel } from '../../shared/date-label';
 import { singular } from '../../shared/singular';
+import { nextRaiseLabel } from '../../shared/target-label';
 import { DurationPipe } from '../../shared/duration.pipe';
 import { ChallengeStore, todayResult } from '../../state/challenge-store';
 import { CheckOffStore } from '../../state/check-off-store';
@@ -47,6 +48,7 @@ interface Counter {
  * A timed card starts its timer; a check-off card opens Check-in.
  * BR-28: a check-off card that is done today can be shared.
  */
+
 @Component({
   selector: 'app-today-page',
   imports: [ChallengeCard, DurationPipe, RouterLink, ShareIcon, ShareSheet],
@@ -148,11 +150,15 @@ export class TodayPage {
   }
 }
 
-/** "Target 1:00 · best today 1:05 · 2 attempts" */
+/**
+ * "Target 1:00 · best today 1:05 · 2 attempts".
+ * BR-28: today's target; before the first attempt a rising target also says when it rises next.
+ */
 function timedDetail(overview: TimedOverview, today: DayResult): string {
-  const target = `Target ${formatDuration(overview.challenge.targetSeconds)}`;
+  const target = `Target ${formatDuration(today.targetSeconds ?? overview.challenge.targetSeconds)}`;
   if (today.bestSeconds === null) {
-    return target;
+    const nextRaise = nextRaiseLabel(overview.challenge, today.dayNumber);
+    return nextRaise ? `${target} · ${nextRaise}` : target;
   }
   const attempts = `${today.attemptCount} ${today.attemptCount === 1 ? 'attempt' : 'attempts'}`;
   return `${target} · best today ${formatDuration(today.bestSeconds)} · ${attempts}`;

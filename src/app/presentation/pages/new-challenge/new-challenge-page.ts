@@ -26,6 +26,7 @@ import {
   MAX_CHALLENGE_NAME_LENGTH,
   MAX_TARGET_SECONDS,
   MIN_TARGET_SECONDS,
+  TargetIncrease,
 } from '../../../domain';
 import { CLOCK } from '../../../composition/provide-wall-squat';
 import {
@@ -40,6 +41,7 @@ import { shortDateLabel } from '../../shared/date-label';
 import { ChallengeStore } from '../../state/challenge-store';
 import { CheckOffStore } from '../../state/check-off-store';
 import { CategorySheet } from './category-sheet';
+import { TargetIncreaseFields } from './target-increase-fields';
 
 const STEP_SECONDS = 5;
 
@@ -81,7 +83,7 @@ interface KindOption {
  */
 @Component({
   selector: 'app-new-challenge-page',
-  imports: [CategorySheet, DurationPipe, DurationFields, RouterLink],
+  imports: [CategorySheet, DurationPipe, DurationFields, RouterLink, TargetIncreaseFields],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-challenge-page.html',
   styleUrl: './new-challenge-page.scss',
@@ -111,6 +113,8 @@ export class NewChallengePage implements OnInit {
 
   protected readonly kind = signal<ChallengeKind>('timed');
   protected readonly targetSeconds = signal(DEFAULT_TARGET_SECONDS);
+  /** BR-28: null while "Increase target over time" is off. */
+  protected readonly targetIncrease = signal<TargetIncrease | null>(null);
 
   /** BR-15: Wall Squat first, then the categories the user added. */
   protected readonly timedCategories = computed<CategoryOption[]>(() =>
@@ -296,7 +300,11 @@ export class NewChallengePage implements OnInit {
     try {
       if (this.kind() === 'timed') {
         // The Start button is disabled until a category is picked (canStart).
-        await this.challengeStore.start(this.targetSeconds(), this.timedCategory()!);
+        await this.challengeStore.start(
+          this.targetSeconds(),
+          this.timedCategory()!,
+          this.targetIncrease(),
+        );
       } else {
         await this.checkOffStore.start(this.checkOffStartInput());
       }

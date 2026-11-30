@@ -48,4 +48,15 @@ describe('StartChallengeUseCase', () => {
       'A Wall Squat challenge is already running',
     );
   });
+
+  it('BR-28: saves a rising target, or none by default', async () => {
+    const app = createTestApp();
+    const increase = { stepSeconds: 5, everyDays: 7, maxSeconds: 90 };
+
+    const rising = await app.startChallenge.execute(60, 'Wall Squat', increase);
+    const fixed = await app.startChallenge.execute(45, 'Plank');
+
+    expect((await app.challenges.findById(rising.id))!).toMatchObject({ targetIncrease: increase });
+    expect(fixed.targetIncrease).toBeNull();
+  });
 });

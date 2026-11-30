@@ -27,8 +27,9 @@ const note = (frequencyHz: number, startsAfterSeconds: number, durationSeconds: 
  * - The get-ready countdown has its own bright "blip" and a rising two-note "go".
  * - The timer cues are softer sine beeps; the target beep is the longest and highest.
  * - The check-in chime is three quick rising notes.
+ * - The personal best sparkle is four quick rising notes, higher than the chime.
  */
-const SOUNDS: Record<CountdownCue | TimerCue | 'chime', CueSound> = {
+const SOUNDS: Record<CountdownCue | TimerCue | 'chime' | 'personal-best', CueSound> = {
   count: { wave: 'triangle', volume: 0.9, notes: [note(784, 0, 0.18)] },
   go: { wave: 'triangle', volume: 0.9, notes: [note(784, 0, 0.12), note(1175, 0.12, 0.4)] },
   halfway: { wave: 'sine', volume: 0.7, notes: [note(880, 0, 0.25)] },
@@ -39,6 +40,17 @@ const SOUNDS: Record<CountdownCue | TimerCue | 'chime', CueSound> = {
     wave: 'triangle',
     volume: 0.7,
     notes: [note(1047, 0, 0.12), note(1319, 0.1, 0.12), note(1568, 0.2, 0.35)],
+  },
+  // BR-30: a quick rising G-C-E-G sparkle when a hold beats the personal best.
+  'personal-best': {
+    wave: 'triangle',
+    volume: 0.7,
+    notes: [
+      note(1568, 0, 0.08),
+      note(2093, 0.08, 0.08),
+      note(2637, 0.16, 0.08),
+      note(3136, 0.24, 0.3),
+    ],
   },
 };
 
@@ -85,6 +97,10 @@ export class WebAudioSoundPlayer implements SoundPlayer {
 
   playChime(): void {
     this.play(SOUNDS.chime);
+  }
+
+  playPersonalBest(): void {
+    this.play(SOUNDS['personal-best']);
   }
 
   private play(sound: CueSound): void {

@@ -124,6 +124,14 @@ describe('WebAudioSoundPlayer', () => {
     ]);
   });
 
+  it('BR-30: plays a rising four-note sparkle for a personal best', async () => {
+    await player.unlock();
+
+    player.playPersonalBest();
+
+    expect(context.notes.map((n) => n.frequencyHz)).toEqual([1568, 2093, 2637, 3136]);
+  });
+
   it('keeps the first countdown beep when audio is still waking up', async () => {
     const unlocking = player.unlock(); // the tap
     context.state = 'suspended'; // iOS has not finished resuming yet

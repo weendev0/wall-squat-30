@@ -1,6 +1,6 @@
 import { Attempt } from './attempt';
 import { CHALLENGE_LENGTH_DAYS } from './challenge-rules.constants';
-import { CheckOffChallenge, dateOfDay, TimedChallenge } from './challenge';
+import { CheckOffChallenge, dateOfDay, targetOnDay, TimedChallenge } from './challenge';
 import { CheckIn, isCheckInDone } from './check-in';
 import { LocalDate } from './local-date';
 
@@ -20,6 +20,8 @@ export interface DayResult {
   readonly dayNumber: number;
   readonly date: LocalDate;
   readonly status: DayStatus;
+  /** BR-02, BR-28: the target of this day of a timed challenge. null for a check-off challenge. */
+  readonly targetSeconds: number | null;
   /** BR-03: the best attempt of the day counts. null when there is no attempt. */
   readonly bestSeconds: number | null;
   /** The target was reached on the day itself, so the day counts for the streak (BR-06). */
@@ -56,7 +58,7 @@ function buildDayResult(
   today: LocalDate,
 ): DayResult {
   const date = dateOfDay(challenge, dayNumber);
-  const target = challenge.targetSeconds;
+  const target = targetOnDay(challenge, dayNumber);
   const reachesTarget = (attempt: Attempt) => attempt.durationSeconds >= target;
 
   const bestSeconds = bestDuration(attemptsOfDay);
@@ -68,6 +70,7 @@ function buildDayResult(
     dayNumber,
     date,
     status: statusOf(date, today, bestSeconds, target),
+    targetSeconds: target,
     bestSeconds,
     completedOnTime,
     completedByMakeUp,
@@ -109,6 +112,7 @@ function buildCheckOffDayResult(
     dayNumber,
     date,
     status: checkOffStatus(checkIn, isDone, date, today),
+    targetSeconds: null,
     bestSeconds: null,
     completedOnTime: isDone && !checkIn.isMakeUp,
     completedByMakeUp: isDone && checkIn.isMakeUp,

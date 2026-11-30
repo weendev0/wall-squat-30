@@ -1,0 +1,66 @@
+<section class="card rising" aria-labelledby="rising-heading">
+  <label class="switch-row">
+    <span class="switch-text">
+      <span id="rising-heading" class="switch-title">Increase target over time</span>
+      <span class="muted small">The target goes up a little as you get stronger.</span>
+    </span>
+    <input
+      #risingSwitch
+      class="switch"
+      type="checkbox"
+      role="switch"
+      aria-labelledby="rising-heading"
+      [checked]="increase() !== null"
+      (change)="setOn(risingSwitch.checked)"
+    />
+  </label>
+
+  @if (increase(); as rise) {
+    <div class="rise-fields">
+      <div class="rise-field">
+        <span class="field-label">Add</span>
+        <div class="mini-stepper">
+          <button type="button" class="chip" (click)="changeStep(-1)" aria-label="1 second less">
+            −
+          </button>
+          <output aria-live="polite">+{{ rise.stepSeconds }}s</output>
+          <button type="button" class="chip" (click)="changeStep(1)" aria-label="1 second more">
+            +
+          </button>
+        </div>
+      </div>
+      <div class="rise-field">
+        <span class="field-label">Every</span>
+        <div class="mini-stepper">
+          <button type="button" class="chip" (click)="changeEveryDays(-1)" aria-label="1 day less">
+            −
+          </button>
+          <output aria-live="polite"
+            >{{ rise.everyDays }} {{ rise.everyDays === 1 ? 'day' : 'days' }}</output
+          >
+          <button type="button" class="chip" (click)="changeEveryDays(1)" aria-label="1 day more">
+            +
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <label class="switch-row">
+      <span id="max-heading" class="switch-title">Stop at a maximum</span>
+      <input
+        #maxSwitch
+        class="switch"
+        type="checkbox"
+        role="switch"
+        aria-labelledby="max-heading"
+        [checked]="rise.maxSeconds !== null"
+        (change)="setHasMax(maxSwitch.checked)"
+      />
+    </label>
+    @if (rise.maxSeconds !== null) {
+      <app-duration-fields [seconds]="rise.maxSeconds" (secondsChange)="setMax($event)" />
+    }
+
+    <p class="muted small" aria-live="polite">{{ summary() }}</p>
+  }
+</section>

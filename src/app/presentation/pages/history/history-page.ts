@@ -15,6 +15,8 @@ interface DayBar {
   readonly status: DayStatus;
   /** Height as a share of the chart, from 0 to 1. */
   readonly height: number;
+  /** BR-28: where this day's target sits, as a share of the chart height. */
+  readonly targetHeight: number;
   readonly accessibleLabel: string;
 }
 
@@ -68,8 +70,14 @@ export class HistoryPage {
       return 1;
     }
     const best = overview.progress.bestHoldSeconds ?? 0;
-    return Math.max(overview.challenge.targetSeconds * CHART_HEADROOM, best);
+    const highestTarget = Math.max(...overview.days.map((day) => day.targetSeconds ?? 0));
+    return Math.max(highestTarget * CHART_HEADROOM, best);
   });
+
+  /** BR-28: a rising target gets a dashed mark on every bar instead of one line across. */
+  protected readonly hasRisingTarget = computed(
+    () => (this.overview()?.challenge.targetIncrease ?? null) !== null,
+  );
 
   /** Where the dashed target line sits, as a share of the chart height. */
   protected readonly targetLine = computed(
@@ -87,6 +95,7 @@ export class HistoryPage {
       dayNumber: day.dayNumber,
       status: day.status,
       height: Math.max(MIN_BAR_HEIGHT, (day.bestSeconds ?? 0) / this.chartMaxSeconds()),
+      targetHeight: (day.targetSeconds ?? 0) / this.chartMaxSeconds(),
       accessibleLabel: `Day ${day.dayNumber}: ${day.bestSeconds === null ? 'no attempt' : formatDuration(day.bestSeconds)}`,
     }));
   });

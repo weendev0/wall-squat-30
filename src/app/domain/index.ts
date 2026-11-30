@@ -11,5 +11,7 @@ export * from './duration-format';
 export * from './local-date';
 export * from './note';
 export * from './reminder-time';
+export * from './badges';
+export * from './target-increase';
 export * from './timed-category';
 export * from './timer-cues';

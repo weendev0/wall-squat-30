@@ -39,3 +39,12 @@ export const MAX_UNIT_LENGTH = 20;
 
 /** BR-23: counting past the goal is fine, up to this sanity limit for a single day. */
 export const MAX_DAY_COUNT = 99;
+
+/** BR-28: the biggest single rise of a progressive target. */
+export const MAX_TARGET_INCREASE_STEP_SECONDS = 60;
+
+/** BR-28: the target can rise at most every 15 days, so it rises at least once in 30 days. */
+export const MAX_TARGET_INCREASE_EVERY_DAYS = 15;
+
+/** BR-29: the days done that earn a badge in every challenge. */
+export const BADGE_MILESTONE_DAYS = [7, 14, 30] as const;

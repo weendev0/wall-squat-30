@@ -1,12 +1,18 @@
 import { TestBed } from '@angular/core/testing';
 import { provideWallSquatTesting } from '../../composition/testing/provide-wall-squat-testing';
+import { addDays } from '../../domain';
+import { BadgeNoticeStore } from './badge-notice-store';
 import { ChallengeStore, todayResult } from './challenge-store';
 
 describe('ChallengeStore', () => {
   let store: ChallengeStore;
 
+  let fakes: ReturnType<typeof provideWallSquatTesting>['fakes'];
+
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: provideWallSquatTesting('2026-11-16').providers });
+    const testing = provideWallSquatTesting('2026-11-16');
+    fakes = testing.fakes;
+    TestBed.configureTestingModule({ providers: testing.providers });
     store = TestBed.inject(ChallengeStore);
   });
 
@@ -62,5 +68,31 @@ describe('ChallengeStore', () => {
     expect(result.status).toBe('too-short');
     expect(todayResult(store.find(challenge.id)!)?.attemptCount).toBe(0);
     expect(store.savedNotice()).toBeNull();
+  });
+
+  it('BR-29: announces the 7 day badge when the 7th day is done, and only then', async () => {
+    const challenge = await store.start(60, 'Wall Squat');
+    const badges = TestBed.inject(BadgeNoticeStore);
+
+    for (let day = 1; day <= 6; day++) {
+      fakes.clock.currentDate = addDays('2026-11-16', day - 1);
+      await store.record({ challengeId: challenge.id, durationSeconds: 61, source: 'timer' });
+    }
+    expect(badges.notice()).toBeNull();
+
+    fakes.clock.currentDate = addDays('2026-11-16', 6);
+    await store.record({ challengeId: challenge.id, durationSeconds: 61, source: 'timer' });
+    expect(badges.notice()).toEqual({ challengeName: 'Wall Squat', milestone: 7 });
+
+    badges.dismiss();
+    await store.record({ challengeId: challenge.id, durationSeconds: 70, source: 'timer' });
+    expect(badges.notice()).toBeNull();
+  });
+
+  it('BR-28: starts a challenge whose target rises', async () => {
+    const increase = { stepSeconds: 5, everyDays: 7, maxSeconds: null };
+    const challenge = await store.start(60, 'Plank', increase);
+
+    expect(store.find(challenge.id)!.challenge.targetIncrease).toEqual(increase);
   });
 });
