@@ -6,6 +6,8 @@ import {
   checkOffCompletionShareCard,
   shareCaption,
   shareFileName,
+  shareInvite,
+  shareMessage,
   shareText,
   timedCompletionShareCard,
 } from './share-card';
@@ -74,7 +76,7 @@ describe('Share cards', () => {
 
       const text = shareText(checkInShareCard(overview, 3, READING));
 
-      expect(text).toBe('Day 3 of my 30-day Book challenge: done ✅\n✅⬜✅\n\n30 Days Challenges');
+      expect(text).toMatch(/^Day 3 of my 30-day Book challenge: done ✅\n✅⬜✅\n\nJoin me!/);
     });
 
     it('shows the count against the goal for a counted category such as water', async () => {
@@ -272,6 +274,50 @@ describe('Share cards', () => {
 
       expect(shareCaption(card)).toBe('I finished my 30-day Plank Challenge! 🏆 0/30 days.');
       expect(card.stats[0]).toEqual({ label: 'Best', value: '–' });
+    });
+  });
+
+  describe('invite (BR-33)', () => {
+    it('invites a friend to the same timed challenge, with its target and the app link', async () => {
+      const app = createTestApp('2026-11-01');
+      await app.startChallenge.execute(75);
+      const [overview] = await app.getTimedOverviews.execute();
+
+      const invite = shareInvite(progressShareCard(overview, 1, EXERCISE));
+
+      expect(invite).toBe(
+        'Join me! Start your own 30-day Wall Squat challenge (target 1:15) on 30 Days Challenges:\n' +
+          'https://weendev0.github.io/wall-squat-30/\n' +
+          'On iPhone: open the link in Safari, then Share › Add to Home Screen.',
+      );
+    });
+
+    it('gives the daily goal of a counted challenge such as water', async () => {
+      const app = createTestApp('2026-11-01');
+      const water = await app.addCheckOffCategory.execute({
+        name: 'Water Drinking',
+        tone: 'sky',
+        icon: '💧',
+        dailyGoal: 8,
+        unit: 'glasses',
+      });
+      await app.startCheckOffChallenge.execute({ name: 'Water', customCategoryId: water.id });
+      app.clock.currentDate = '2026-12-01';
+      const [overview] = await app.getCheckOffOverviews.execute();
+
+      const invite = shareInvite(checkOffCompletionShareCard(overview, WATER));
+
+      expect(invite).toContain('Start your own 30-day Water challenge (8 glasses a day) on');
+    });
+
+    it('sends the caption first, then the invite, with the picture', async () => {
+      const app = createTestApp('2026-11-01');
+      await app.startCheckOffChallenge.execute({ name: 'Book', category: 'reading' });
+      const [overview] = await app.getCheckOffOverviews.execute();
+      const card = progressShareCard(overview, 1, READING);
+
+      expect(shareMessage(card)).toBe(`${shareCaption(card)}\n\n${shareInvite(card)}`);
+      expect(shareInvite(card)).toContain('Start your own 30-day Book challenge on');
     });
   });
 });

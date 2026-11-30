@@ -123,8 +123,8 @@ describe('Share sheet', () => {
       headlineSuffix: 'of 30 days',
     });
     await screen.click('Share…');
-    expect(fakes.resultSharer.sharedPosts[0].caption).toBe(
-      'Day 1 of my 30-day Atomic Habits challenge: 0 of 30 days done so far',
+    expect(fakes.resultSharer.sharedPosts[0].caption).toMatch(
+      /^Day 1 of my 30-day Atomic Habits challenge: 0 of 30 days done so far\n\nJoin me!/,
     );
   });
 
@@ -164,7 +164,7 @@ describe('Share sheet', () => {
     expect(screen.harness.routeNativeElement!.querySelector('.preview img')).not.toBeNull();
   });
 
-  it('sends the picture with its caption from the share sheet', async () => {
+  it('sends the picture with its caption and an invite from the share sheet', async () => {
     await markTodayDone();
     const screen = await openScreen('/today');
     await shareFromToday(screen, 'Atomic Habits');
@@ -173,8 +173,13 @@ describe('Share sheet', () => {
 
     const [post] = fakes.resultSharer.sharedPosts;
     expect(post.fileName).toBe('30-days-atomic-habits-day-1.png');
-    expect(post.caption).toBe('Day 1 of my 30-day Atomic Habits challenge: done ✅');
-    expect(post.text).toContain('30 Days Challenges');
+    expect(post.caption).toBe(
+      'Day 1 of my 30-day Atomic Habits challenge: done ✅' +
+        '\n\nJoin me! Start your own 30-day Atomic Habits challenge on 30 Days Challenges:' +
+        '\nhttps://weendev0.github.io/wall-squat-30/' +
+        '\nOn iPhone: open the link in Safari, then Share › Add to Home Screen.',
+    );
+    expect(post.text).toContain('https://weendev0.github.io/wall-squat-30/');
     expect(screen.text()).toContain('Shared.');
   });
 
@@ -218,9 +223,9 @@ describe('Share sheet', () => {
 
     await screen.click('Copy as text');
 
-    expect(fakes.resultSharer.copiedTexts).toEqual([
-      'Day 1 of my 30-day Atomic Habits challenge: done ✅\n✅\n\n30 Days Challenges',
-    ]);
+    const [copied] = fakes.resultSharer.copiedTexts;
+    expect(copied).toMatch(/^Day 1 of my 30-day Atomic Habits challenge: done ✅\n✅\n\nJoin me!/);
+    expect(copied).toContain('https://weendev0.github.io/wall-squat-30/');
     expect(screen.text()).toContain('Copied.');
   });
 

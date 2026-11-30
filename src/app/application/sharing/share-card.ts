@@ -1,4 +1,5 @@
 import {
+  Challenge,
   CHALLENGE_LENGTH_DAYS,
   DayResult,
   formatDuration,
@@ -10,7 +11,7 @@ import { TimedOverview } from '../use-cases/get-timed-overviews.use-case';
 
 /** What any challenge overview has, timed or check-off: enough for a progress card. */
 interface OverviewOfDays {
-  readonly challenge: { readonly name: string };
+  readonly challenge: Challenge;
   readonly days: readonly DayResult[];
   readonly progress: { readonly daysComplete: number; readonly currentStreak: number };
 }
@@ -23,6 +24,9 @@ interface OverviewOfDays {
 
 /** The app's name, shown on every card and at the end of every message. */
 export const SHARE_APP_NAME = '30 Days Challenges';
+
+/** Where a friend opens the app, in the invite at the end of every message (BR-33). */
+export const SHARE_APP_URL = 'https://weendev0.github.io/wall-squat-30/';
 
 /** How a category is named on a card: its word and an optional emoji, like "💧 Water Drinking". */
 export interface ShareCategory {
@@ -44,6 +48,8 @@ interface ShareCardBase {
   readonly category: ShareCategory;
   /** The 30 days, in order. */
   readonly days: readonly ShareDayMark[];
+  /** What a friend would aim for, such as "target 1:00" or "8 glasses a day". Empty for Just Done. */
+  readonly goal: string;
 }
 
 /**
@@ -145,6 +151,7 @@ function dayBase(overview: OverviewOfDays, dayNumber: number, category: ShareCat
     challengeName: overview.challenge.name,
     category,
     days: overview.days.map(toDayMark),
+    goal: goalOf(overview.challenge),
     dayNumber,
     currentStreak: overview.progress.currentStreak,
   };
@@ -160,7 +167,7 @@ export function timedCompletionShareCard(
   const average = progress.averageSeconds;
 
   return {
-    ...completionBase(overview.challenge.startDate, overview.days, challenge.name, category),
+    ...completionBase(challenge, overview.days, category),
     daysComplete: progress.daysComplete,
     stats: [
       { label: 'Best', value: best === null ? '–' : formatDuration(best) },
@@ -183,7 +190,7 @@ export function checkOffCompletionShareCard(
     : { label: 'Notes', value: String(overview.checkIns.filter((each) => each.note).length) };
 
   return {
-    ...completionBase(challenge.startDate, overview.days, challenge.name, category),
+    ...completionBase(challenge, overview.days, category),
     daysComplete: progress.daysComplete,
     stats: [
       { label: 'Longest streak', value: daysLabel(progress.longestStreak) },
@@ -213,13 +220,31 @@ export function shareCaption(card: ShareCard, includeNote = false): string {
 }
 
 /**
+ * BR-33: the invite at the end of every message, so a friend can start the same challenge.
+ * A link always opens in Safari, never in the Home Screen app, so it also says how to install.
+ */
+export function shareInvite(card: ShareCard): string {
+  const goal = card.goal ? ` (${card.goal})` : '';
+  return [
+    `Join me! Start your own ${challengeTitle(card)}${goal} on ${SHARE_APP_NAME}:`,
+    SHARE_APP_URL,
+    'On iPhone: open the link in Safari, then Share › Add to Home Screen.',
+  ].join('\n');
+}
+
+/** The words sent with the picture: the caption, then the invite (BR-33). */
+export function shareMessage(card: ShareCard, includeNote = false): string {
+  return `${shareCaption(card, includeNote)}\n\n${shareInvite(card)}`;
+}
+
+/**
  * The whole message, used when a picture cannot be shared and for "Copy as text":
- * the caption, a row of ✅ and ⬜ for the days so far, and the app's name.
+ * the caption, a row of ✅ and ⬜ for the days so far, and the invite.
  */
 export function shareText(card: ShareCard, includeNote = false): string {
   const daysSoFar = card.kind === 'day' ? card.days.slice(0, card.dayNumber) : card.days;
   const strip = daysSoFar.map((mark) => (mark === 'done' ? '✅' : '⬜')).join('');
-  return `${shareCaption(card, includeNote)}\n${strip}\n\n${SHARE_APP_NAME}`;
+  return `${shareCaption(card, includeNote)}\n${strip}\n\n${shareInvite(card)}`;
 }
 
 /** For example "30-days-water-drinking-day-8.png" or "30-days-wall-squat-completed.png". */
@@ -238,20 +263,25 @@ function challengeTitle(card: ShareCard): string {
   return /challenge$/i.test(name) ? `30-day ${name}` : `30-day ${name} challenge`;
 }
 
-function completionBase(
-  startDate: LocalDate,
-  days: readonly DayResult[],
-  challengeName: string,
-  category: ShareCategory,
-) {
+function completionBase(challenge: Challenge, days: readonly DayResult[], category: ShareCategory) {
+  const { startDate } = challenge;
   const lastDay = days[days.length - 1]?.date ?? startDate;
   return {
     kind: 'completion' as const,
-    challengeName,
+    challengeName: challenge.name,
     category,
     days: days.map(toDayMark),
+    goal: goalOf(challenge),
     dateRange: `${dayMonthLabel(startDate)} → ${dayMonthLabel(lastDay)}`,
   };
+}
+
+/** "target 1:00" for a timed challenge, "8 glasses a day" for a counted one, else empty. */
+function goalOf(challenge: Challenge): string {
+  if (challenge.kind === 'timed') {
+    return `target ${formatDuration(challenge.targetSeconds)}`;
+  }
+  return isCountedGoal(challenge.dailyGoal) ? `${challenge.dailyGoal} ${challenge.unit} a day` : '';
 }
 
 function toDayMark(day: DayResult): ShareDayMark {

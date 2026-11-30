@@ -14,6 +14,7 @@ import {
   shareCaption,
   ShareImage,
   shareFileName,
+  shareMessage,
   shareText,
 } from '../../application';
 import { RESULT_SHARER, SHARE_IMAGE_RENDERER } from '../../composition/provide-wall-squat';
@@ -82,7 +83,7 @@ export class ShareSheet {
     const outcome = await this.sharer.share({
       fileName: shareFileName(card),
       png: image.png,
-      caption: this.caption(),
+      caption: shareMessage(card, this.includeNote()),
       text: shareText(card, this.includeNote()),
     });
     this.message.set(OUTCOME_MESSAGES[outcome]);
