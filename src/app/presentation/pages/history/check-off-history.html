@@ -12,13 +12,13 @@
     <strong>{{ current.progress.longestStreak }}</strong>
   </div>
   <div class="card stat">
-    <span class="field-label">Notes</span>
-    <strong>{{ noteCount() }}</strong>
+    <span class="field-label">{{ thirdStat().label }}</span>
+    <strong>{{ thirdStat().value }}</strong>
   </div>
 </section>
 
 <section aria-labelledby="notes-heading">
-  <h2 id="notes-heading" class="field-label">Your notes</h2>
+  <h2 id="notes-heading" class="field-label">{{ isCounted() ? 'Your days' : 'Your notes' }}</h2>
   @if (rows().length === 0) {
     <p class="muted">Nothing yet. Each day you tap Done, it shows up here with its note.</p>
   } @else {
@@ -32,9 +32,26 @@
                 <span title="Made up later" aria-label="Made up later">↺</span>
               }
             </strong>
-            <span class="note-text" [class.muted]="!row.note">{{
-              row.note || 'Done, no note'
-            }}</span>
+            @if (row.amount; as amount) {
+              <span class="amount">
+                <span class="amount-label">{{ amount.label }}{{ amount.isDone ? ' ✓' : '' }}</span>
+                <span
+                  class="amount-scale"
+                  role="progressbar"
+                  aria-valuemin="0"
+                  [attr.aria-valuenow]="amount.share * 100"
+                  aria-valuemax="100"
+                  [attr.aria-label]="amount.label"
+                >
+                  <span class="amount-fill" [style.width.%]="amount.share * 100"></span>
+                </span>
+              </span>
+            }
+            @if (row.note || row.emptyNoteText) {
+              <span class="note-text" [class.muted]="!row.note">{{
+                row.note || row.emptyNoteText
+              }}</span>
+            }
           </span>
         </li>
       }

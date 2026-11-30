@@ -1,8 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CheckOffOverview } from '../../../application';
-import { CHALLENGE_LENGTH_DAYS, DayResult, DayStatus } from '../../../domain';
+import {
+  CHALLENGE_LENGTH_DAYS,
+  CheckIn,
+  CheckOffChallenge,
+  DayResult,
+  DayStatus,
+  isCountedGoal,
+} from '../../../domain';
 import { shortDateLabel } from '../../shared/date-label';
+import { DayAmount, dayAmountOf } from '../../shared/day-amount';
 
 /** One square of a check-off 30-day grid, ready to show. */
 interface CheckOffCell {
@@ -12,6 +20,8 @@ interface CheckOffCell {
   readonly isToday: boolean;
   readonly isMadeUp: boolean;
   readonly hasNote: boolean;
+  /** BR-27: the day's amount on the scale, such as 3/8. Null when nothing was counted. */
+  readonly amount: DayAmount | null;
   readonly accessibleLabel: string;
 }
 
@@ -30,6 +40,7 @@ export class CheckOffProgress {
   readonly overview = input.required<CheckOffOverview>();
 
   protected readonly challengeLength = CHALLENGE_LENGTH_DAYS;
+  protected readonly isCounted = computed(() => isCountedGoal(this.overview().challenge.dailyGoal));
   protected readonly startedLabel = computed(() =>
     shortDateLabel(this.overview().challenge.startDate),
   );
@@ -41,9 +52,13 @@ export class CheckOffProgress {
   );
   protected readonly missedDayCount = computed(() => this.overview().progress.daysToMakeUp.length);
 
-  protected readonly cells = computed<CheckOffCell[]>(() =>
-    this.overview().days.map((day) => toCell(day, this.overview().todayDayNumber)),
-  );
+  protected readonly cells = computed<CheckOffCell[]>(() => {
+    const { challenge, checkIns, days, todayDayNumber } = this.overview();
+    return days.map((day) => {
+      const checkIn = checkIns.find(({ dayNumber }) => dayNumber === day.dayNumber);
+      return toCell(day, todayDayNumber, countedAmount(challenge, checkIn));
+    });
+  });
 
   /** BR-17: the earliest missed day, while the challenge is still running. */
   protected readonly makeUpDay = computed<number | null>(() => {
@@ -53,9 +68,25 @@ export class CheckOffProgress {
   });
 }
 
-function toCell(day: DayResult, todayDayNumber: number | null): CheckOffCell {
-  const caption = day.status === 'complete' ? '✓' : day.status === 'missed' ? 'missed' : '';
-  const extras = [day.completedByMakeUp ? 'made up' : '', day.hasNote ? 'has a note' : '']
+/** BR-27: only a counted day with something counted shows an amount. */
+function countedAmount(
+  challenge: CheckOffChallenge,
+  checkIn: CheckIn | undefined,
+): DayAmount | null {
+  return checkIn === undefined ? null : dayAmountOf(challenge, checkIn);
+}
+
+function toCell(
+  day: DayResult,
+  todayDayNumber: number | null,
+  amount: DayAmount | null,
+): CheckOffCell {
+  const caption = amount?.shortLabel ?? defaultCaption(day.status);
+  const extras = [
+    amount?.label ?? '',
+    day.completedByMakeUp ? 'made up' : '',
+    day.hasNote ? 'has a note' : '',
+  ]
     .filter((part) => part !== '')
     .map((part) => `, ${part}`)
     .join('');
@@ -66,6 +97,22 @@ function toCell(day: DayResult, todayDayNumber: number | null): CheckOffCell {
     isToday: day.dayNumber === todayDayNumber,
     isMadeUp: day.completedByMakeUp,
     hasNote: day.hasNote,
-    accessibleLabel: `Day ${day.dayNumber}, ${day.status === 'complete' ? 'done' : day.status}${extras}`,
+    amount,
+    accessibleLabel: `Day ${day.dayNumber}, ${spokenStatus(day.status)}${extras}`,
   };
+}
+
+function defaultCaption(status: DayStatus): string {
+  if (status === 'complete') {
+    return '✓';
+  }
+  return status === 'missed' ? 'missed' : '';
+}
+
+/** The day's status in words for VoiceOver. */
+function spokenStatus(status: DayStatus): string {
+  if (status === 'complete') {
+    return 'done';
+  }
+  return status === 'under-target' ? 'goal not reached' : status;
 }
