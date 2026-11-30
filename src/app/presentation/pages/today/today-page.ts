@@ -51,6 +51,7 @@ interface Counter {
  * Screens 1 and 12: every running challenge, each on its own card (BR-13, BR-16).
  * A timed card starts its timer; a check-off card opens Check-in.
  * BR-31: every card can be shared at any time: today's result once done, else the progress.
+ * Share stays hidden until the card is tapped, so the cards stay calm.
  */
 
 @Component({
@@ -67,6 +68,8 @@ export class TodayPage {
   private readonly router = inject(Router);
 
   protected readonly dateLabel = shortDateLabel(inject(CLOCK).today());
+  /** BR-31: the challenge whose card shows its Share button, or null when none does. */
+  protected readonly shareOpenFor = signal<string | null>(null);
   /** The card on the open share sheet, or null when it is closed. */
   protected readonly shareTarget = signal<ShareTarget | null>(null);
   protected readonly savedNotice = computed(() => {
@@ -141,6 +144,17 @@ export class TodayPage {
     await this.checkOffStore.checkIn({ challengeId: card.overview.challenge.id, count });
   }
 
+  /**
+   * BR-31: tapping a card shows its Share button; tapping it again, or another card, hides it.
+   * Taps on the card's own buttons and links (START, Done, +1, Count & note) do only their job.
+   */
+  protected toggleShare(challengeId: string, event: Event): void {
+    if (isOnControl(event)) {
+      return;
+    }
+    this.shareOpenFor.update((openFor) => (openFor === challengeId ? null : challengeId));
+  }
+
   protected shareTimed(card: TimedCard): void {
     this.shareTarget.set(timedTodayShareTarget(card.overview, card.today.dayNumber));
   }
@@ -170,6 +184,11 @@ function timedDetail(overview: TimedOverview, today: DayResult): string {
   }
   const attempts = `${today.attemptCount} ${today.attemptCount === 1 ? 'attempt' : 'attempts'}`;
   return `${target} · best today ${formatDuration(today.bestSeconds)} · ${attempts}`;
+}
+
+/** True when the tap landed on a button or link inside the card. */
+function isOnControl(event: Event): boolean {
+  return event.target instanceof Element && event.target.closest('button, a') !== null;
 }
 
 /** Just Done: the note or whether it is done. Counted: "3 of 8 glasses", then the note. */

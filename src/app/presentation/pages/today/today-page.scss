@@ -116,7 +116,12 @@
   font-weight: 700;
 }
 
-// BR-31: Share, on every card, at any time.
+// BR-31: tapping a card shows its Share button, at any time.
+app-challenge-card {
+  display: block;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
 .share-row {
   display: flex;
   justify-content: flex-end;
