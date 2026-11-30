@@ -27,8 +27,10 @@ import {
   IdGenerator,
   MarkCelebrationShownUseCase,
   RecordAttemptUseCase,
+  ResultSharer,
   ResetHistoryUseCase,
   ScreenWakeLock,
+  ShareImageRenderer,
   SoundPlayer,
   StartChallengeUseCase,
   StartCheckOffChallengeUseCase,
@@ -36,7 +38,9 @@ import {
   UndoCheckInUseCase,
 } from '../application';
 import { BrowserFileSharer } from '../infrastructure/device/browser-file-sharer';
+import { BrowserResultSharer } from '../infrastructure/device/browser-result-sharer';
 import { BrowserScreenWakeLock } from '../infrastructure/device/browser-screen-wake-lock';
+import { CanvasShareImageRenderer } from '../infrastructure/device/canvas-share-image-renderer';
 import { RandomIdGenerator } from '../infrastructure/device/random-id-generator';
 import { SystemClock } from '../infrastructure/device/system-clock';
 import { WebAudioSoundPlayer } from '../infrastructure/device/web-audio-sound-player';
@@ -68,6 +72,8 @@ export const ID_GENERATOR = new InjectionToken<IdGenerator>('IdGenerator');
 export const SOUND_PLAYER = new InjectionToken<SoundPlayer>('SoundPlayer');
 export const SCREEN_WAKE_LOCK = new InjectionToken<ScreenWakeLock>('ScreenWakeLock');
 export const FILE_SHARER = new InjectionToken<FileSharer>('FileSharer');
+export const RESULT_SHARER = new InjectionToken<ResultSharer>('ResultSharer');
+export const SHARE_IMAGE_RENDERER = new InjectionToken<ShareImageRenderer>('ShareImageRenderer');
 
 export function provideWallSquat(): EnvironmentProviders {
   return makeEnvironmentProviders([
@@ -98,6 +104,8 @@ export function provideWallSquat(): EnvironmentProviders {
     { provide: SOUND_PLAYER, useFactory: () => new WebAudioSoundPlayer() },
     { provide: SCREEN_WAKE_LOCK, useFactory: () => new BrowserScreenWakeLock() },
     { provide: FILE_SHARER, useFactory: () => new BrowserFileSharer() },
+    { provide: RESULT_SHARER, useFactory: () => new BrowserResultSharer() },
+    { provide: SHARE_IMAGE_RENDERER, useFactory: () => new CanvasShareImageRenderer() },
 
     // Use cases
     {

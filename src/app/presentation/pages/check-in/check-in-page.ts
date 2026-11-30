@@ -13,11 +13,15 @@ import {
   CheckOffCategory,
   dateOfDay,
   DomainError,
+  isCheckInDone,
   isCountedGoal,
   MAX_DAY_COUNT,
   MAX_NOTE_LENGTH,
 } from '../../../domain';
 import { SOUND_PLAYER } from '../../../composition/provide-wall-squat';
+import { ShareIcon } from '../../share/share-icon';
+import { ShareSheet } from '../../share/share-sheet';
+import { checkInShareTarget, ShareTarget } from '../../share/share-target';
 import { challengeLook } from '../../shared/challenge-category';
 import { shortDateLabel } from '../../shared/date-label';
 import { CheckOffStore } from '../../state/check-off-store';
@@ -38,10 +42,11 @@ const DONE_VERBS: Record<CheckOffCategory, string> = {
  * - BR-15: the note is saved with the Done and can be changed later.
  * - BR-16: marking Done plays a short chime.
  * - BR-17: opened with ?day=n for an earlier day, it makes that day up.
+ * - BR-28: once the day is saved as done, it can be shared.
  */
 @Component({
   selector: 'app-check-in-page',
-  imports: [RouterLink],
+  imports: [RouterLink, ShareIcon, ShareSheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './check-in-page.html',
   styleUrl: './check-in-page.scss',
@@ -88,6 +93,14 @@ export class CheckInPage {
   protected readonly count = linkedSignal(() => this.existing()?.count ?? 0);
   protected readonly note = linkedSignal(() => this.existing()?.note ?? '');
   protected readonly isSaving = signal(false);
+  /** The card on the open share sheet, or null when it is closed. */
+  protected readonly shareTarget = signal<ShareTarget | null>(null);
+
+  /** BR-28: only a day that is saved as done can be shared, so the picture shows what is kept. */
+  protected readonly canShare = computed(() => {
+    const existing = this.existing();
+    return existing !== null && isCheckInDone(this.overview().challenge, existing);
+  });
   protected readonly errorMessage = signal('');
 
   protected readonly hint = computed(() => {
@@ -102,6 +115,10 @@ export class CheckInPage {
       ? 'Done! A short chime played. Tap again to undo.'
       : `Tap when you have ${verb}. A short chime confirms it.`;
   });
+
+  protected openShare(): void {
+    this.shareTarget.set(checkInShareTarget(this.overview(), this.dayNumber()));
+  }
 
   protected toggleDone(): void {
     const markingDone = !this.done();

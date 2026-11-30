@@ -1,0 +1,31 @@
+<div class="backdrop" (click)="closed.emit()"></div>
+<section class="sheet" role="dialog" aria-modal="true" aria-labelledby="share-sheet-title">
+  <div class="grab" aria-hidden="true"></div>
+  <h2 id="share-sheet-title" class="sheet-title">Share your result</h2>
+
+  <div class="preview">
+    @if (image(); as image) {
+      <img [src]="image.previewUrl" [alt]="'Share picture. ' + caption()" />
+    } @else {
+      <p class="muted small">Drawing your picture…</p>
+    }
+  </div>
+
+  @if (hasNote()) {
+    <label class="note-switch">
+      <input type="checkbox" [checked]="includeNote()" (change)="toggleNote()" />
+      <span>Show today's note on the picture</span>
+    </label>
+  }
+
+  <p class="muted small hint">Pick WhatsApp in the share menu, then the chat.</p>
+
+  <button type="button" class="button-primary" [disabled]="image() === null" (click)="share()">
+    Share…
+  </button>
+  <button type="button" class="button-secondary" (click)="copyText()">Copy as text</button>
+  @if (message()) {
+    <p class="muted small" role="status">{{ message() }}</p>
+  }
+  <button type="button" class="button-quiet" (click)="closed.emit()">Close</button>
+</section>

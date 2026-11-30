@@ -58,6 +58,10 @@
   }
 
   <div class="actions">
+    <button type="button" class="button-secondary share" (click)="openShare()">
+      <app-share-icon />
+      Share my 30 days
+    </button>
     <button type="button" class="button-primary" (click)="startNewChallenge()">
       Start a new challenge
     </button>
@@ -65,4 +69,8 @@
       View this challenge in history
     </button>
   </div>
+
+  @if (shareTarget(); as target) {
+    <app-share-sheet [target]="target" (closed)="shareTarget.set(null)" />
+  }
 </main>
