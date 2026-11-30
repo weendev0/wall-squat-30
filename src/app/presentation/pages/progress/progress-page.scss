@@ -107,6 +107,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+// BR-27: a small scale under a counted day that is not full yet, such as 3 of 8 glasses.
+.cell-scale {
+  width: 70%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--color-surface);
+}
+
+.cell-scale-fill {
+  display: block;
+  height: 100%;
+  background: var(--tone);
+}
+
 .marker {
   position: absolute;
   top: 3px;

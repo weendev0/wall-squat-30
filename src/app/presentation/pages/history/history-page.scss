@@ -135,12 +135,45 @@
 
 .note-row {
   align-items: flex-start;
+  padding-block: 10px;
 }
 
 .note-text {
   font-size: 15px;
   line-height: 1.4;
   white-space: pre-line; // keep the line breaks typed in the note
+}
+
+// BR-27: a counted day's amount on its scale, such as 3 of 8 glasses.
+.recent-text {
+  flex: 1;
+}
+
+.amount {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-block: 2px;
+}
+
+.amount-label {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.amount-scale {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--tone-dim);
+}
+
+.amount-fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--tone);
 }
 
 // The check-off history component shares this stylesheet; it lays out inside the screen.
