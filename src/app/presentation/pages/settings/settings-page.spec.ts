@@ -32,6 +32,58 @@ describe('Settings screen', () => {
     expect(root.dataset['theme']).toBe('cute');
   });
 
+  describe('daily reminder (BR-25, BR-26)', () => {
+    const timePicker = (screen: Awaited<ReturnType<typeof openScreen>>) =>
+      screen.harness.routeNativeElement!.querySelector<HTMLSelectElement>('select')!;
+
+    async function pickTime(screen: Awaited<ReturnType<typeof openScreen>>, time: string) {
+      const picker = timePicker(screen);
+      picker.value = time;
+      picker.dispatchEvent(new Event('change'));
+      await screen.harness.fixture.whenStable();
+    }
+
+    it('offers 8:00 PM first and links to its published calendar file', async () => {
+      const screen = await openScreen('/settings');
+
+      expect(timePicker(screen).value).toBe('20:00');
+      expect(timePicker(screen).selectedOptions[0].textContent?.trim()).toBe('8:00 PM');
+      const link = screen.button('Add to Calendar') as HTMLAnchorElement;
+      expect(link.getAttribute('href')).toBe('reminders/daily-reminder-2000.ics');
+      expect(link.target).toBe('_blank'); // opens in Safari, which adds it to Calendar
+    });
+
+    it('links to the file for the time the user picks', async () => {
+      const screen = await openScreen('/settings');
+
+      await pickTime(screen, '07:15');
+
+      const link = screen.button('Add to Calendar') as HTMLAnchorElement;
+      expect(link.getAttribute('href')).toBe('reminders/daily-reminder-0715.ics');
+    });
+
+    it('can share the calendar file instead, starting today', async () => {
+      const screen = await openScreen('/settings');
+      await pickTime(screen, '06:30');
+
+      await screen.click('Share file instead');
+
+      const [file] = fakes.fileSharer.sharedFiles;
+      expect(file.fileName).toBe('daily-reminder-0630.ics');
+      expect(file.text).toContain('DTSTART:20261117T063000');
+      expect(file.text).toContain('RRULE:FREQ=DAILY');
+    });
+
+    it('says so when sharing fails', async () => {
+      fakes.fileSharer.shareText = () => Promise.reject(new Error('blocked'));
+      const screen = await openScreen('/settings');
+
+      await screen.click('Share file instead');
+
+      expect(screen.text()).toContain('Could not share the reminder. Try again.');
+    });
+  });
+
   it('shares the history as a CSV file named with today', async () => {
     const screen = await openScreen('/settings');
 

@@ -1,14 +1,27 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   OnInit,
   PendingTasks,
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { ExportHistoryCsvUseCase } from '../../../application';
+import {
+  buildDailyReminderCalendar,
+  CALENDAR_MIME_TYPE,
+  ExportHistoryCsvUseCase,
+  reminderFileName,
+  reminderFilePath,
+} from '../../../application';
 import { CLOCK, FILE_SHARER } from '../../../composition/provide-wall-squat';
+import {
+  DEFAULT_REMINDER_TIME,
+  formatReminderTime,
+  ReminderTime,
+  reminderTimeOptions,
+} from '../../../domain';
 import { ChallengeStore } from '../../state/challenge-store';
 import { Theme, ThemeStore } from '../../state/theme-store';
 
@@ -20,7 +33,7 @@ const LOOKS: readonly { theme: Theme; label: string }[] = [
   { theme: 'dark', label: 'Dark' },
 ];
 
-/** Screen 7: the look, the CSV backup and Reset all history (BR-11). */
+/** Screen 7: the look, the daily reminder (BR-25), the CSV backup and Reset all history (BR-11). */
 @Component({
   selector: 'app-settings-page',
   imports: [RouterLink],
@@ -45,6 +58,13 @@ export class SettingsPage implements OnInit {
   protected readonly themeStore = inject(ThemeStore);
   protected readonly looks = LOOKS;
 
+  protected readonly reminderTimes = reminderTimeOptions();
+  protected readonly reminderTime = signal<ReminderTime>(DEFAULT_REMINDER_TIME);
+  /** The published calendar file for the chosen time, relative to the app's address. */
+  protected readonly reminderLink = computed(() => reminderFilePath(this.reminderTime()));
+  protected readonly formatTime = formatReminderTime;
+  protected readonly reminderMessage = signal('');
+
   protected readonly isConfirmingReset = signal(false);
   protected readonly message = signal('');
 
@@ -64,6 +84,22 @@ export class SettingsPage implements OnInit {
       this.message.set(outcome === 'cancelled' ? '' : 'History exported.');
     } catch {
       this.message.set('Could not export. Try again.');
+    }
+  }
+
+  protected pickReminderTime(event: Event): void {
+    this.reminderTime.set((event.target as HTMLSelectElement).value);
+  }
+
+  /** The backup way (BR-26): the share sheet, where Save to Files and then opening it adds it. */
+  protected async shareReminder(): Promise<void> {
+    const time = this.reminderTime();
+    const calendar = buildDailyReminderCalendar(time, this.clock.today());
+    this.reminderMessage.set('');
+    try {
+      await this.fileSharer.shareText(reminderFileName(time), calendar, CALENDAR_MIME_TYPE);
+    } catch {
+      this.reminderMessage.set('Could not share the reminder. Try again.');
     }
   }
 
