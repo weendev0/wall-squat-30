@@ -10,6 +10,7 @@ import {
   UndoCheckInUseCase,
 } from '../../application';
 import { CheckOffChallenge } from '../../domain';
+import { BadgeNoticeStore } from './badge-notice-store';
 
 /**
  * The screens' single source of truth for Reading, Course and Study challenges.
@@ -22,6 +23,7 @@ export class CheckOffStore {
   private readonly checkInUseCase = inject(CheckInUseCase);
   private readonly undoUseCase = inject(UndoCheckInUseCase);
   private readonly markCelebrationShownUseCase = inject(MarkCelebrationShownUseCase);
+  private readonly badgeNotices = inject(BadgeNoticeStore);
 
   private readonly overviewsState = signal<readonly CheckOffOverview[]>([]);
 
@@ -54,9 +56,19 @@ export class CheckOffStore {
     return challenge;
   }
 
+  /** Saves a check-in; BR-29 shows the badge pop-up when it earns a badge. */
   async checkIn(input: CheckInInput): Promise<void> {
+    const daysBefore = await this.daysCompleteOf(input.challengeId);
     await this.checkInUseCase.execute(input);
     await this.load();
+    const overview = this.find(input.challengeId);
+    if (overview !== null) {
+      this.badgeNotices.announce(
+        overview.challenge.name,
+        daysBefore,
+        overview.progress.daysComplete,
+      );
+    }
   }
 
   async undoCheckIn(challengeId: string, dayNumber: number): Promise<void> {
@@ -67,5 +79,13 @@ export class CheckOffStore {
   async markCelebrationShown(challengeId: string): Promise<void> {
     await this.markCelebrationShownUseCase.execute(challengeId);
     await this.load();
+  }
+
+  /** Days done so far, loading first if the screens have not loaded the challenge yet. */
+  private async daysCompleteOf(challengeId: string): Promise<number> {
+    if (this.find(challengeId) === null) {
+      await this.load();
+    }
+    return this.find(challengeId)?.progress.daysComplete ?? 0;
   }
 }

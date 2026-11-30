@@ -15,18 +15,24 @@ import {
   CustomCheckOffCategoryFields,
 } from '../check-off-category';
 import { LocalDate } from '../local-date';
+import { TargetIncrease } from '../target-increase';
 
 /** Test helpers that build valid domain objects with sensible defaults. */
 
 export const START_DATE: LocalDate = '2026-11-16';
 
 export function aChallenge(
-  overrides: Partial<{ startDate: LocalDate; targetSeconds: number }> = {},
+  overrides: Partial<{
+    startDate: LocalDate;
+    targetSeconds: number;
+    targetIncrease: TargetIncrease | null;
+  }> = {},
 ): TimedChallenge {
   return createTimedChallenge({
     id: 'challenge-1',
     startDate: overrides.startDate ?? START_DATE,
     targetSeconds: overrides.targetSeconds ?? 60,
+    targetIncrease: overrides.targetIncrease ?? null,
   });
 }
 

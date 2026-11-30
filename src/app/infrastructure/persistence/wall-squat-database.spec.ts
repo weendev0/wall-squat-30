@@ -57,6 +57,7 @@ describe('WallSquatDatabase upgrades', () => {
       name: 'Wall Squat',
       kind: 'timed',
       category: 'exercise',
+      targetIncrease: null,
     });
     expect(attempts).toEqual([oldAttempt]);
     expect(await upgraded.checkIns.count()).toBe(0);
@@ -85,7 +86,10 @@ describe('WallSquatDatabase upgrades', () => {
 
     const upgraded = new WallSquatDatabase(name);
 
-    expect(await new DexieChallengeRepository(upgraded).findById('c1')).toEqual(oldChallenge);
+    expect(await new DexieChallengeRepository(upgraded).findById('c1')).toEqual({
+      ...oldChallenge,
+      targetIncrease: null,
+    });
     expect(await upgraded.timedCategories.count()).toBe(0);
     upgraded.close();
   });
@@ -139,12 +143,55 @@ describe('WallSquatDatabase upgrades', () => {
       dailyGoal: 1,
       unit: '',
     });
-    expect(await challenges.findById('c1')).toEqual(oldSquat);
+    expect(await challenges.findById('c1')).toEqual({ ...oldSquat, targetIncrease: null });
     expect(await new DexieCheckInRepository(upgraded).findByDay('r1', 1)).toEqual({
       ...oldCheckIn,
       count: 1,
     });
     expect(await upgraded.checkOffCategories.count()).toBe(0);
+    upgraded.close();
+  });
+
+  it('version 4 to 5: old timed challenges keep the same target every day', async () => {
+    const version4 = new Dexie(name);
+    version4
+      .version(1)
+      .stores({ challenges: 'id, status, startDate', attempts: 'id, challengeId' });
+    version4.version(2).stores({ checkIns: 'id, challengeId, &[challengeId+dayNumber]' });
+    version4.version(3).stores({ timedCategories: 'id, order' });
+    version4.version(4).stores({ checkOffCategories: 'id, order' });
+    const oldPlank = {
+      id: 'p1',
+      name: 'Plank',
+      kind: 'timed',
+      category: 'exercise',
+      startDate: '2026-11-20',
+      targetSeconds: 45,
+      status: 'active',
+      completedOn: null,
+      celebrationShown: false,
+    };
+    const oldReading = {
+      id: 'r1',
+      name: 'Atomic Habits',
+      kind: 'checkoff',
+      category: 'reading',
+      customCategoryId: null,
+      dailyGoal: 1,
+      unit: '',
+      startDate: '2026-11-20',
+      status: 'active',
+      completedOn: null,
+      celebrationShown: false,
+    };
+    await version4.table('challenges').bulkPut([oldPlank, oldReading]);
+    version4.close();
+
+    const upgraded = new WallSquatDatabase(name);
+    const challenges = new DexieChallengeRepository(upgraded);
+
+    expect(await challenges.findById('p1')).toEqual({ ...oldPlank, targetIncrease: null });
+    expect(await challenges.findById('r1')).toEqual(oldReading);
     upgraded.close();
   });
 });

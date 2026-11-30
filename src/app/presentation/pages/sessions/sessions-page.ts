@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ChallengeSessions, GetSessionHistoryUseCase } from '../../../application';
-import { Attempt, formatDuration } from '../../../domain';
+import { Attempt, describeTargetIncrease, formatDuration } from '../../../domain';
 import { DurationPipe } from '../../shared/duration.pipe';
 import { shortDateLabel } from '../../shared/date-label';
 import { feelingLabel } from '../../shared/feelings';
@@ -76,7 +76,9 @@ export class SessionsPage implements OnInit {
   protected heading(sessions: ChallengeSessions): string {
     const { challenge, attemptCount, days, missedDayCount } = sessions;
     const start = shortDateLabel(challenge.startDate);
-    return `${challenge.name} · started ${start} · target ${formatDuration(challenge.targetSeconds)} · ${attemptCount} ${
+    const increase = describeTargetIncrease(challenge.targetIncrease); // BR-28, e.g. "+5s every 7 days"
+    const target = `target ${formatDuration(challenge.targetSeconds)}${increase ? ` ${increase}` : ''}`;
+    return `${challenge.name} · started ${start} · ${target} · ${attemptCount} ${
       attemptCount === 1 ? 'attempt' : 'attempts'
     } over ${days.length} ${days.length === 1 ? 'day' : 'days'} · ${missedDayCount} missed`;
   }

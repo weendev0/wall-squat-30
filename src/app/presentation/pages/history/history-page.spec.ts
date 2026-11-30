@@ -86,4 +86,19 @@ describe('History screen', () => {
 
     expect(screen.text()).toContain('No holds yet.');
   });
+
+  it("BR-28: marks each day's own target when the target rises", async () => {
+    await createChallengeHistory(fakes, [{ dayNumber: 1, durationSeconds: 61 }], 8, 60, {
+      stepSeconds: 5,
+      everyDays: 7,
+      maxSeconds: null,
+    });
+
+    const screen = await openScreen('/history');
+    const root = screen.harness.routeNativeElement!;
+
+    expect(screen.text()).toContain("dashes = each day's target");
+    expect(root.querySelector('.target-line')).toBeNull();
+    expect(root.querySelectorAll('.bar-target')).toHaveLength(8);
+  });
 });

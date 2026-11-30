@@ -86,6 +86,17 @@ export class WallSquatDatabase extends Dexie {
           .toCollection()
           .modify((challenge) => upgradeChallengeToVersion4(challenge));
       });
+
+    // Version 5 (progressive targets, BR-28): every timed challenge gets a target increase.
+    // Challenges saved before keep the same target every day (no increase).
+    this.version(5)
+      .stores({})
+      .upgrade((tx) =>
+        tx
+          .table('challenges')
+          .toCollection()
+          .modify((challenge) => upgradeChallengeToVersion5(challenge)),
+      );
   }
 }
 
@@ -111,4 +122,12 @@ function upgradeChallengeToVersion4(challenge: Record<string, unknown>): void {
   challenge['customCategoryId'] ??= null;
   challenge['dailyGoal'] ??= JUST_DONE_GOAL;
   challenge['unit'] ??= '';
+}
+
+/** Every timed challenge saved before version 5 keeps its target for all 30 days. */
+function upgradeChallengeToVersion5(challenge: Record<string, unknown>): void {
+  if (challenge['kind'] !== 'timed') {
+    return;
+  }
+  challenge['targetIncrease'] ??= null;
 }

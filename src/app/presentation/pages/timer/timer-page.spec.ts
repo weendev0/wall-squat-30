@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { StartChallengeUseCase } from '../../../application';
+import { RecordAttemptUseCase, StartChallengeUseCase } from '../../../application';
 import { AttemptDraftStore } from '../../state/attempt-draft-store';
 import { openScreen, setUpApp } from '../../testing/screen-test-helpers';
 
@@ -67,5 +67,48 @@ describe('Timer screen', () => {
 
     expect(screen.currentUrl()).toBe('/today');
     expect(TestBed.inject(AttemptDraftStore).draft()).toBeNull();
+  });
+
+  it('BR-30: flashes "New personal best" once the hold beats the best so far', async () => {
+    await TestBed.inject(RecordAttemptUseCase).execute({
+      challengeId,
+      durationSeconds: 30,
+      source: 'manual',
+    });
+
+    const before = await openTimerAndHold(30);
+    expect(before.text()).not.toContain('New personal best!');
+
+    vi.advanceTimersByTime(1000);
+    await before.harness.fixture.whenStable();
+    expect(before.text()).toContain('New personal best!');
+    expect(fakes.sound.played).toContain('personal-best');
+  });
+
+  it('BR-30: does not flash on the very first attempt', async () => {
+    const screen = await openTimerAndHold(70);
+
+    expect(screen.text()).not.toContain('New personal best!');
+  });
+});
+
+describe('Timer screen with a rising target', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("BR-28: times against today's target", async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    const fakes = setUpApp('2026-11-16');
+    const { id } = await TestBed.inject(StartChallengeUseCase).execute(60, 'Wall Squat', {
+      stepSeconds: 5,
+      everyDays: 7,
+      maxSeconds: null,
+    });
+    fakes.clock.currentDate = '2026-11-23'; // day 8
+
+    const screen = await openScreen(`/timer/${id}`);
+    vi.advanceTimersByTime(3000 + 40_000);
+    await screen.harness.fixture.whenStable();
+
+    expect(screen.text()).toContain('25s to target');
   });
 });

@@ -45,6 +45,13 @@
   border-top: 1.5px dashed var(--color-text-secondary);
 }
 
+// BR-28: one dash per day when the target rises over the days.
+.bar-target {
+  position: absolute;
+  inset-inline: -1px;
+  border-top: 1.5px dashed var(--color-text-secondary);
+}
+
 .bars {
   display: flex;
   align-items: flex-end;

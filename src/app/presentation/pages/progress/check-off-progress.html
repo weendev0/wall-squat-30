@@ -24,6 +24,8 @@
   </p>
 </section>
 
+<app-badge-shelf [daysComplete]="current.progress.daysComplete" />
+
 <ol class="grid" aria-label="The 30 days">
   @for (cell of cells(); track cell.dayNumber) {
     <li

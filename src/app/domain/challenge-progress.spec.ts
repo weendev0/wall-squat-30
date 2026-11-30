@@ -1,5 +1,6 @@
 import { Attempt } from './attempt';
 import {
+  bestHoldOf,
   calculateProgress,
   currentStreak,
   isPersonalBest,
@@ -88,5 +89,14 @@ describe('challenge-progress', () => {
     expect(isPersonalBest(74, earlier)).toBe(true);
     expect(isPersonalBest(72, earlier)).toBe(false);
     expect(isPersonalBest(30, [])).toBe(true);
+  });
+});
+
+describe('bestHoldOf', () => {
+  const challenge = aChallenge();
+
+  it('finds the longest hold, or null before any attempt', () => {
+    expect(bestHoldOf([anAttempt(challenge, 1, 40), anAttempt(challenge, 2, 72)])).toBe(72);
+    expect(bestHoldOf([])).toBeNull();
   });
 });

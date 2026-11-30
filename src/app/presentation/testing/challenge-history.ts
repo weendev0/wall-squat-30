@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { RecordAttemptInput, RecordAttemptUseCase, StartChallengeUseCase } from '../../application';
-import { addDays, TimedChallenge } from '../../domain';
+import { addDays, TargetIncrease, TimedChallenge } from '../../domain';
 import { setUpApp } from './screen-test-helpers';
 
 type Fakes = ReturnType<typeof setUpApp>;
@@ -22,10 +22,15 @@ export async function createChallengeHistory(
   holds: readonly PastHold[],
   todayDayNumber: number,
   targetSeconds = 60,
+  targetIncrease: TargetIncrease | null = null,
 ): Promise<TimedChallenge> {
   const startDate = '2026-11-16';
   fakes.clock.currentDate = startDate;
-  const challenge = await TestBed.inject(StartChallengeUseCase).execute(targetSeconds);
+  const challenge = await TestBed.inject(StartChallengeUseCase).execute(
+    targetSeconds,
+    undefined,
+    targetIncrease,
+  );
 
   const recordAttempt = TestBed.inject(RecordAttemptUseCase);
   for (const hold of holds) {

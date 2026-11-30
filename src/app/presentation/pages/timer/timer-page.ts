@@ -7,7 +7,7 @@ import {
   OnInit,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { formatDuration } from '../../../domain';
+import { formatDuration, targetOnDay } from '../../../domain';
 import { SCREEN_WAKE_LOCK } from '../../../composition/provide-wall-squat';
 import { DurationPipe } from '../../shared/duration.pipe';
 import { ProgressRing } from '../../shared/progress-ring';
@@ -19,6 +19,7 @@ import { HoldTimer } from '../../timer/hold-timer';
 /**
  * Screen 2: the running timer. It keeps the screen on, counts down 3-2-1,
  * then times the hold and keeps counting past the target (BR-09).
+ * BR-30: it flashes "New personal best" once the hold beats the best in this category.
  */
 @Component({
   selector: 'app-timer-page',
@@ -39,7 +40,8 @@ export class TimerPage implements OnInit, OnDestroy {
     challengeIdOf(inject(ActivatedRoute).snapshot),
   )!;
   protected readonly dayNumber = this.overview.todayDayNumber!;
-  protected readonly targetSeconds = this.overview.challenge.targetSeconds;
+  // BR-28: today's target, which may have risen since day 1.
+  protected readonly targetSeconds = targetOnDay(this.overview.challenge, this.dayNumber);
   protected readonly challengeName = this.overview.challenge.name;
 
   protected readonly ringProgress = computed(
@@ -57,7 +59,7 @@ export class TimerPage implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     void this.wakeLock.acquire();
-    this.timer.start(this.targetSeconds);
+    this.timer.start(this.targetSeconds, this.overview.categoryBestSeconds);
   }
 
   ngOnDestroy(): void {

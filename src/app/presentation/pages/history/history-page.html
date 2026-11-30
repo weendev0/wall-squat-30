@@ -24,16 +24,29 @@
     <section class="card chart-card" aria-labelledby="chart-heading">
       <div class="chart-header">
         <h2 id="chart-heading" class="chart-title">Hold time per day</h2>
-        <span class="muted small"
-          >dashed line = {{ overview.challenge.targetSeconds | duration }} target</span
-        >
+        @if (hasRisingTarget()) {
+          <span class="muted small">dashes = each day's target</span>
+        } @else {
+          <span class="muted small"
+            >dashed line = {{ overview.challenge.targetSeconds | duration }} target</span
+          >
+        }
       </div>
       <div class="chart">
-        <div class="target-line" [style.bottom.%]="targetLine() * 100" aria-hidden="true"></div>
+        @if (!hasRisingTarget()) {
+          <div class="target-line" [style.bottom.%]="targetLine() * 100" aria-hidden="true"></div>
+        }
         <ol class="bars">
           @for (bar of bars(); track bar.dayNumber) {
             <li class="bar-slot" [attr.aria-label]="bar.accessibleLabel">
               <span class="bar" [class]="bar.status" [style.height.%]="bar.height * 100"></span>
+              @if (hasRisingTarget()) {
+                <span
+                  class="bar-target"
+                  [style.bottom.%]="bar.targetHeight * 100"
+                  aria-hidden="true"
+                ></span>
+              }
               <span class="bar-label" aria-hidden="true">{{ bar.dayNumber }}</span>
             </li>
           }

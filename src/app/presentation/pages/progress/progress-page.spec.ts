@@ -84,4 +84,42 @@ describe('Progress screen', () => {
 
     expect(screen.hasButton('Make up')).toBe(false);
   });
+
+  it('BR-29: shows the 7, 14 and 30 day badges with days to go', async () => {
+    const holds = [1, 2, 3, 4, 5, 6, 7, 8].map((dayNumber) => ({ dayNumber, durationSeconds: 61 }));
+    await createChallengeHistory(fakes, holds, 9);
+
+    const screen = await openScreen('/progress');
+    const badges = [
+      ...screen.harness.routeNativeElement!.querySelectorAll<HTMLElement>('.badge'),
+    ].map((badge) => badge.getAttribute('aria-label'));
+
+    expect(badges).toEqual([
+      '7 day badge, earned',
+      '14 day badge, 6 days to go',
+      '30 day badge, 22 days to go',
+    ]);
+  });
+
+  it('BR-28: judges each day by its own target and explains a rising target', async () => {
+    await createChallengeHistory(
+      fakes,
+      [
+        { dayNumber: 7, durationSeconds: 62 },
+        { dayNumber: 8, durationSeconds: 62 },
+      ],
+      9,
+      60,
+      { stepSeconds: 5, everyDays: 7, maxSeconds: null },
+    );
+
+    const screen = await openScreen('/progress');
+
+    expect(cell(screen, 7).classList).toContain('complete');
+    expect(cell(screen, 8).classList).toContain('under-target');
+    expect(screen.text()).toContain(
+      "Today's target 1:05, +5s every 7 days. Next it rises to 1:10 on day 15.",
+    );
+    expect(screen.text()).toContain('Hit target');
+  });
 });

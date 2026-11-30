@@ -175,7 +175,7 @@ export class SequentialIdGenerator implements IdGenerator {
 /** Remembers every beep instead of playing it. */
 export class FakeSoundPlayer implements SoundPlayer {
   isUnlocked = false;
-  readonly played: (CountdownCue | TimerCue | 'chime')[] = [];
+  readonly played: (CountdownCue | TimerCue | 'chime' | 'personal-best')[] = [];
 
   async unlock(): Promise<void> {
     this.isUnlocked = true;
@@ -191,6 +191,10 @@ export class FakeSoundPlayer implements SoundPlayer {
 
   playChime(): void {
     this.played.push('chime');
+  }
+
+  playPersonalBest(): void {
+    this.played.push('personal-best');
   }
 }
 

@@ -1,7 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CHALLENGE_LENGTH_DAYS, DayResult, DayStatus, formatDuration } from '../../../domain';
+import {
+  CHALLENGE_LENGTH_DAYS,
+  DayResult,
+  DayStatus,
+  describeTargetIncrease,
+  formatDuration,
+} from '../../../domain';
+import { BadgeShelf } from '../../shared/badge-shelf';
 import { DurationPipe } from '../../shared/duration.pipe';
+import { nextRaiseLabel } from '../../shared/target-label';
 import { shortDateLabel } from '../../shared/date-label';
 import { ChallengeTabs, selectedChallenge } from '../../shared/challenge-tabs';
 import { ChallengeStore, todayResult } from '../../state/challenge-store';
@@ -35,7 +43,7 @@ interface MakeUpSuggestion {
  */
 @Component({
   selector: 'app-progress-page',
-  imports: [ChallengeTabs, CheckOffProgress, DurationPipe, RouterLink],
+  imports: [BadgeShelf, ChallengeTabs, CheckOffProgress, DurationPipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './progress-page.html',
   styleUrl: './progress-page.scss',
@@ -59,6 +67,32 @@ export class ProgressPage {
   protected readonly today = computed(() => {
     const overview = this.overview();
     return overview ? todayResult(overview) : null;
+  });
+
+  /** BR-28: the target of today, or of day 1 once the challenge has ended. */
+  protected readonly targetSeconds = computed(() => {
+    const overview = this.overview();
+    return this.today()?.targetSeconds ?? overview?.challenge.targetSeconds ?? 0;
+  });
+
+  /** BR-28: the legend says "target" when the target changes over the days, else e.g. "1:00". */
+  protected readonly targetLegend = computed(() =>
+    this.overview()?.challenge.targetIncrease ? 'target' : formatDuration(this.targetSeconds()),
+  );
+
+  /** BR-28: "Target rises +5s every 7 days · rises to 1:10 on day 15", or '' for a fixed target. */
+  protected readonly targetPlan = computed(() => {
+    const overview = this.overview();
+    const increase = overview?.challenge.targetIncrease ?? null;
+    if (!overview || increase === null) {
+      return '';
+    }
+    const plan = `Today's target ${formatDuration(this.targetSeconds())}, ${describeTargetIncrease(increase)}`;
+    const nextRaise =
+      overview.todayDayNumber === null
+        ? ''
+        : nextRaiseLabel(overview.challenge, overview.todayDayNumber);
+    return nextRaise ? `${plan}. Next it ${nextRaise}.` : `${plan}.`;
   });
 
   protected readonly startedLabel = computed(() => {

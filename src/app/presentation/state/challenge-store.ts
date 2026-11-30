@@ -10,7 +10,8 @@ import {
   StartChallengeUseCase,
   TimedOverview,
 } from '../../application';
-import { DayResult, TimedChallenge } from '../../domain';
+import { DayResult, TargetIncrease, TimedChallenge } from '../../domain';
+import { BadgeNoticeStore } from './badge-notice-store';
 
 /** Shown on Today right after an attempt was saved. */
 export interface SavedNotice {
@@ -39,6 +40,7 @@ export class ChallengeStore {
   private readonly deleteAttemptUseCase = inject(DeleteAttemptUseCase);
   private readonly resetHistoryUseCase = inject(ResetHistoryUseCase);
   private readonly markCelebrationShownUseCase = inject(MarkCelebrationShownUseCase);
+  private readonly badgeNotices = inject(BadgeNoticeStore);
 
   private readonly overviewsState = signal<readonly TimedOverview[]>([]);
   private readonly savedNoticeState = signal<SavedNotice | null>(null);
@@ -67,15 +69,21 @@ export class ChallengeStore {
     return this.overviewsState().find((overview) => overview.challenge.id === challengeId) ?? null;
   }
 
-  /** BR-15, BR-16: starts a timed challenge in the chosen category. */
-  async start(targetSeconds: number, category: string): Promise<TimedChallenge> {
-    const challenge = await this.startChallenge.execute(targetSeconds, category);
+  /** BR-15, BR-16, BR-28: starts a timed challenge in the chosen category. */
+  async start(
+    targetSeconds: number,
+    category: string,
+    targetIncrease: TargetIncrease | null = null,
+  ): Promise<TimedChallenge> {
+    const challenge = await this.startChallenge.execute(targetSeconds, category, targetIncrease);
     this.savedNoticeState.set(null);
     await this.load();
     return challenge;
   }
 
+  /** Saves an attempt; BR-29 shows the badge pop-up when it earns a badge. */
   async record(input: RecordAttemptInput): Promise<RecordAttemptResult> {
+    const daysBefore = await this.daysCompleteOf(input.challengeId);
     const result = await this.recordAttempt.execute(input);
     if (result.status === 'saved') {
       this.savedNoticeState.set({
@@ -84,6 +92,14 @@ export class ChallengeStore {
         isPersonalBest: result.isPersonalBest,
       });
       await this.load();
+      const overview = this.find(input.challengeId);
+      if (overview !== null) {
+        this.badgeNotices.announce(
+          overview.challenge.name,
+          daysBefore,
+          overview.progress.daysComplete,
+        );
+      }
     }
     return result;
   }
@@ -109,5 +125,13 @@ export class ChallengeStore {
 
   dismissSavedNotice(): void {
     this.savedNoticeState.set(null);
+  }
+
+  /** Days done so far, loading first if the screens have not loaded the challenge yet. */
+  private async daysCompleteOf(challengeId: string): Promise<number> {
+    if (this.find(challengeId) === null) {
+      await this.load();
+    }
+    return this.find(challengeId)?.progress.daysComplete ?? 0;
   }
 }

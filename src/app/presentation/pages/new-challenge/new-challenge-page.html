@@ -94,6 +94,11 @@
           }
         </div>
       </section>
+
+      <app-target-increase-fields
+        [startingTargetSeconds]="targetSeconds()"
+        [(increase)]="targetIncrease"
+      />
     }
   } @else {
     <section class="check-off" aria-label="Daily check-off">

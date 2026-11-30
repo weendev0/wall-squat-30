@@ -12,6 +12,7 @@ import {
 } from './check-off-category';
 import { DomainError } from './domain-error';
 import { addDays, assertLocalDate, daysBetween, LocalDate } from './local-date';
+import { createTargetIncrease, TargetIncrease, targetForDay } from './target-increase';
 
 export type ChallengeStatus = 'active' | 'completed';
 
@@ -49,8 +50,10 @@ interface ChallengeBase {
 export interface TimedChallenge extends ChallengeBase {
   readonly kind: 'timed';
   readonly category: 'exercise';
-  /** BR-02: fixed for the whole challenge. */
+  /** BR-02: the target of day 1. Without an increase it stays the same for all 30 days. */
   readonly targetSeconds: number;
+  /** BR-28: how the target rises over the days, or null when it stays the same. */
+  readonly targetIncrease: TargetIncrease | null;
 }
 
 /** A challenge that only needs a daily Done (BR-14). */
@@ -80,6 +83,8 @@ export interface NewTimedChallengeInput {
   readonly targetSeconds: number;
   /** Defaults to "Wall Squat". */
   readonly name?: string;
+  /** BR-28: leave out (or null) to keep the same target every day. */
+  readonly targetIncrease?: TargetIncrease | null;
 }
 
 export interface NewCheckOffChallengeInput {
@@ -96,15 +101,22 @@ export interface NewCustomCheckOffChallengeInput {
   readonly category: CustomCheckOffCategory;
 }
 
-/** BR-01 and BR-02: creates a new active timed challenge after checking the input. */
+/** BR-01, BR-02 and BR-28: creates a new active timed challenge after checking the input. */
 export function createTimedChallenge(input: NewTimedChallengeInput): TimedChallenge {
   assertValidTarget(input.targetSeconds);
+  const increase = input.targetIncrease ?? null;
   return {
     ...newChallengeBase(input.id, input.startDate, input.name ?? WALL_SQUAT_NAME),
     kind: 'timed',
     category: 'exercise',
     targetSeconds: input.targetSeconds,
+    targetIncrease: increase === null ? null : createTargetIncrease(increase, input.targetSeconds),
   };
+}
+
+/** BR-28: the target to reach on one day of a timed challenge. */
+export function targetOnDay(challenge: TimedChallenge, dayNumber: number): number {
+  return targetForDay(challenge.targetSeconds, challenge.targetIncrease, dayNumber);
 }
 
 /** BR-13 and BR-14: creates a new Reading, Course or Study challenge (Just Done). */

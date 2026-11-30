@@ -29,18 +29,28 @@ export class HoldTimer implements OnDestroy {
   private readonly phaseState = signal<HoldTimerPhase>('idle');
   private readonly countdownState = signal(COUNTDOWN_SECONDS);
   private readonly elapsedState = signal(0);
+  private readonly beatPersonalBestState = signal(false);
 
   readonly phase = this.phaseState.asReadonly();
   readonly countdownSecondsLeft = this.countdownState.asReadonly();
   readonly elapsedSeconds = this.elapsedState.asReadonly();
+  /** BR-30: true once this hold has gone past the personal best. */
+  readonly beatPersonalBest = this.beatPersonalBestState.asReadonly();
 
   private targetSeconds = 0;
+  private personalBestSeconds: number | null = null;
   private phaseStartedAt = 0;
   private updateTimerId: ReturnType<typeof setInterval> | undefined;
 
-  /** Starts the get-ready countdown; the hold is timed from "go". */
-  start(targetSeconds: number): void {
+  /**
+   * Starts the get-ready countdown; the hold is timed from "go".
+   * BR-30: pass the best hold so far to flash and sparkle once this hold beats it
+   * (null on the very first attempt, when there is nothing to beat yet).
+   */
+  start(targetSeconds: number, personalBestSeconds: number | null = null): void {
     this.targetSeconds = targetSeconds;
+    this.personalBestSeconds = personalBestSeconds;
+    this.beatPersonalBestState.set(false);
     this.phaseStartedAt = Date.now();
     this.countdownState.set(COUNTDOWN_SECONDS);
     this.elapsedState.set(0);
@@ -96,6 +106,17 @@ export class HoldTimer implements OnDestroy {
     for (const cue of cuesBetween(previous, current, this.targetSeconds)) {
       this.sound.playTimerCue(cue);
     }
+    this.checkPersonalBest(current);
+  }
+
+  /** BR-30: plays the sparkle once, the first second the hold is longer than the best. */
+  private checkPersonalBest(currentSeconds: number): void {
+    const best = this.personalBestSeconds;
+    if (best === null || this.beatPersonalBestState() || currentSeconds <= best) {
+      return;
+    }
+    this.beatPersonalBestState.set(true);
+    this.sound.playPersonalBest();
   }
 
   private playCountdownCue(secondsLeft: number): void {

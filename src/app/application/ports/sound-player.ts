@@ -8,4 +8,6 @@ export interface SoundPlayer {
   playTimerCue(cue: TimerCue): void;
   /** BR-16: the short cheerful sound when a check-off day is marked Done. */
   playChime(): void;
+  /** BR-30: the sparkly sound when a timed hold goes past the personal best. */
+  playPersonalBest(): void;
 }

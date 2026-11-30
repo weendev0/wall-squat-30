@@ -67,6 +67,22 @@ describe('history management use cases', () => {
       ]);
     });
 
+    it("BR-28: writes the target of each attempt's own day when the target rises", async () => {
+      const app = createTestApp('2026-11-16');
+      const increase = { stepSeconds: 5, everyDays: 7, maxSeconds: null };
+      const challenge = await app.startChallenge.execute(60, 'Wall Squat', increase);
+      app.clock.currentDate = '2026-11-23'; // day 8
+      await app.recordAttempt.execute({
+        challengeId: challenge.id,
+        durationSeconds: 66,
+        source: 'timer',
+      });
+
+      const [, row] = (await app.exportCsv.execute()).split('\n');
+
+      expect(row).toContain('Wall Squat,exercise,2026-11-16,1:05,8,');
+    });
+
     it('BR-15: adds one row per check-in, with its note', async () => {
       const app = createTestApp('2026-11-23');
       const reading = await app.startCheckOffChallenge.execute({

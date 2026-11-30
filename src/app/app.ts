@@ -1,12 +1,13 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { BadgePopup } from './presentation/shell/badge-popup';
 import { UpdateBanner } from './presentation/shell/update-banner';
 import { ThemeStore } from './presentation/state/theme-store';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, UpdateBanner],
-  template: '<app-update-banner /><router-outlet />',
+  imports: [RouterOutlet, UpdateBanner, BadgePopup],
+  template: '<app-update-banner /><router-outlet /><app-badge-popup />',
 })
 export class App {
   constructor() {

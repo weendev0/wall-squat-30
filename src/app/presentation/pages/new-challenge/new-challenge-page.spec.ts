@@ -44,6 +44,53 @@ describe('New challenge screen', () => {
     expect(screen.currentUrl()).toBe('/today');
   });
 
+  describe('BR-28: increase target over time', () => {
+    function toggle(screen: Awaited<ReturnType<typeof openScreen>>, label: string) {
+      const switches = [
+        ...screen.harness.routeNativeElement!.querySelectorAll<HTMLInputElement>('[role="switch"]'),
+      ];
+      const element = switches.find((item) => {
+        const labelId = item.getAttribute('aria-labelledby');
+        return document.getElementById(labelId!)?.textContent?.trim() === label;
+      })!;
+      element.click();
+      return screen.harness.fixture.whenStable();
+    }
+
+    it('is off by default, so the target stays the same', async () => {
+      const screen = await openScreen('/new-challenge');
+
+      expect(screen.text()).toContain('Increase target over time');
+      expect(screen.hasButton('1 second more')).toBe(false);
+      await screen.click('Start challenge');
+
+      const [challenge] = await fakes.challenges.findAll();
+      expect(challenge).toMatchObject({ kind: 'timed', targetIncrease: null });
+    });
+
+    it('starts with +5s every 7 days, adjustable, with an optional maximum', async () => {
+      const screen = await openScreen('/new-challenge');
+
+      await toggle(screen, 'Increase target over time');
+      expect(screen.text()).toContain('+5s');
+      expect(screen.text()).toContain('7 days');
+      expect(screen.text()).toContain('Starts at 1:00 and reaches 1:20 by day 30.');
+
+      await screen.click('1 second more');
+      await screen.click('1 day less');
+      await toggle(screen, 'Stop at a maximum');
+      expect(screen.text()).toContain('Starts at 1:00 and reaches 1:24 by day 30.');
+
+      await screen.click('Start challenge');
+
+      const [challenge] = await fakes.challenges.findAll();
+      expect(challenge).toMatchObject({
+        targetSeconds: 60,
+        targetIncrease: { stepSeconds: 6, everyDays: 6, maxSeconds: 120 },
+      });
+    });
+  });
+
   it('takes a target typed as minutes and seconds', async () => {
     const screen = await openScreen('/new-challenge');
     const [minutes, seconds] =

@@ -57,3 +57,40 @@
   font-size: 22px;
   letter-spacing: 0.08em;
 }
+
+// BR-30: pops in once when the hold beats the personal best, then gently pulses.
+.personal-best-flash {
+  margin: 16px 0 0;
+  padding: 8px 16px;
+  border: 1px solid var(--color-award);
+  border-radius: 999px;
+  background: var(--color-award-dim);
+  color: var(--color-award-ink);
+  font-weight: 700;
+  animation:
+    personal-best-pop 400ms ease-out,
+    personal-best-pulse 1.6s ease-in-out 400ms infinite;
+}
+
+@keyframes personal-best-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes personal-best-pulse {
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .personal-best-flash {
+    animation: none;
+  }
+}

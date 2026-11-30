@@ -1,4 +1,6 @@
 import { Attempt } from './attempt';
+import { TimedChallenge } from './challenge';
+import { isSameCategoryName } from './timed-category';
 import { DayResult } from './day-result';
 import { LocalDate } from './local-date';
 
@@ -70,10 +72,37 @@ export function longestStreak(days: readonly DayResult[]): number {
   return longest;
 }
 
+/**
+ * BR-17, BR-30: the longest hold among `attempts`, or null when there is none yet.
+ * The Timer flashes "New personal best" once a hold goes past it.
+ */
+export function bestHoldOf(attempts: readonly Attempt[]): number | null {
+  return attempts.length > 0
+    ? Math.max(...attempts.map((attempt) => attempt.durationSeconds))
+    : null;
+}
+
 /** True when `durationSeconds` beats every earlier attempt in every challenge. */
 export function isPersonalBest(
   durationSeconds: number,
   earlierAttempts: readonly Attempt[],
 ): boolean {
   return earlierAttempts.every((attempt) => durationSeconds > attempt.durationSeconds);
+}
+
+/**
+ * BR-17: every attempt of every timed challenge in the same category as `challenge`
+ * (the same name, ignoring case), so a long plank never hides a wall squat record.
+ */
+export function attemptsInSameCategory(
+  challenge: TimedChallenge,
+  timedChallenges: readonly TimedChallenge[],
+  attempts: readonly Attempt[],
+): Attempt[] {
+  const sameCategoryIds = new Set(
+    timedChallenges
+      .filter((other) => isSameCategoryName(other.name, challenge.name))
+      .map((other) => other.id),
+  );
+  return attempts.filter((attempt) => sameCategoryIds.has(attempt.challengeId));
 }

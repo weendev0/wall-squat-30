@@ -15,16 +15,14 @@
           <span class="check" aria-hidden="true">✓</span>
           <h2>Target hit. Day {{ today.dayNumber }} done.</h2>
           <strong class="big-time">{{ today.bestSeconds | duration }}</strong>
-          @if (today.bestSeconds! > overview.challenge.targetSeconds) {
-            <span class="pill"
-              >+{{ today.bestSeconds! - overview.challenge.targetSeconds }}s over target</span
-            >
+          @if (today.bestSeconds! > targetSeconds()) {
+            <span class="pill">+{{ today.bestSeconds! - targetSeconds() }}s over target</span>
           }
         </section>
       } @else if (today.status === 'under-target') {
         <p class="card muted">
           Day {{ today.dayNumber }}: best so far {{ today.bestSeconds | duration }},
-          {{ overview.challenge.targetSeconds - today.bestSeconds! }}s to the target.
+          {{ targetSeconds() - today.bestSeconds! }}s to the target.
         </p>
       }
     }
@@ -50,7 +48,12 @@
         {{ overview.progress.currentStreak === 1 ? 'day' : 'days' }} · {{ shortDayCount() }} short
         {{ shortDayCount() === 1 ? 'day' : 'days' }} · {{ missedDayCount() }} missed
       </p>
+      @if (targetPlan()) {
+        <p class="muted small">{{ targetPlan() }}</p>
+      }
     </section>
+
+    <app-badge-shelf [daysComplete]="overview.progress.daysComplete" />
 
     <ol class="grid" aria-label="The 30 days">
       @for (cell of cells(); track cell.dayNumber) {
@@ -73,13 +76,8 @@
     </ol>
 
     <ul class="legend" aria-label="Legend">
-      <li>
-        <span class="swatch complete"></span>Hit {{ overview.challenge.targetSeconds | duration }}
-      </li>
-      <li>
-        <span class="swatch under-target"></span>Under
-        {{ overview.challenge.targetSeconds | duration }}
-      </li>
+      <li><span class="swatch complete"></span>Hit {{ targetLegend() }}</li>
+      <li><span class="swatch under-target"></span>Under {{ targetLegend() }}</li>
       <li><span class="swatch missed"></span>Missed</li>
       <li><span class="swatch upcoming"></span>Upcoming</li>
       <li><span aria-hidden="true">↺</span> Made up</li>
