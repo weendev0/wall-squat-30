@@ -18,6 +18,36 @@
     </div>
   </section>
 
+  <section aria-labelledby="reminder-heading">
+    <h2 id="reminder-heading" class="field-label">Daily reminder</h2>
+    <div class="card reminder">
+      <label class="row">
+        <span>Remind me at</span>
+        <select class="time-select" (change)="pickReminderTime($event)">
+          @for (time of reminderTimes; track time) {
+            <option [value]="time" [selected]="time === reminderTime()">
+              {{ formatTime(time) }}
+            </option>
+          }
+        </select>
+      </label>
+      <!-- BR-26: Safari shows the iPhone "Add to Calendar" screen for a published calendar file. -->
+      <a class="button-primary link-button" [href]="reminderLink()" target="_blank" rel="noopener">
+        Add to Calendar
+      </a>
+      <button type="button" class="button-quiet" (click)="shareReminder()">
+        Share file instead
+      </button>
+    </div>
+    <p class="muted small note">
+      Adds one event to your iPhone Calendar that repeats every day and alerts you at this time. To
+      change the time, delete the old event in Calendar and add a new one here.
+    </p>
+    @if (reminderMessage()) {
+      <p class="muted small" role="status">{{ reminderMessage() }}</p>
+    }
+  </section>
+
   <section aria-labelledby="timer-heading">
     <h2 id="timer-heading" class="field-label">Timer</h2>
     <dl class="card rows">
