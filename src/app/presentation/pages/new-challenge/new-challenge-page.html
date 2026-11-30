@@ -28,7 +28,8 @@
         @for (option of timedCategories(); track option.name) {
           <button
             type="button"
-            class="chip"
+            class="chip category-chip"
+            [class]="option.toneClass"
             [attr.aria-pressed]="option.name === timedCategory()"
             [disabled]="option.isRunning"
             (click)="pickTimedCategory(option)"
@@ -39,29 +40,19 @@
             }
           </button>
         }
-        @if (!isAddingCategory()) {
-          <button type="button" class="chip add-category" (click)="isAddingCategory.set(true)">
-            + Add category
-          </button>
-        }
+        <button type="button" class="chip add-category" (click)="isAddingCategory.set(true)">
+          + Add category
+        </button>
       </div>
       @if (isAddingCategory()) {
-        <div class="add-row">
-          <input
-            class="text-field"
-            aria-label="New category name"
-            [value]="newCategoryName()"
-            (input)="newCategoryName.set($any($event.target).value)"
-            (keydown.enter)="addCategory()"
-            [attr.maxlength]="maxNameLength"
-            placeholder="For example Plank"
-            autocomplete="off"
-          />
-          <button type="button" class="chip" (click)="addCategory()">Add</button>
-        </div>
+        <app-timed-category-sheet
+          (saved)="onTimedCategoryAdded($event)"
+          (closed)="isAddingCategory.set(false)"
+        />
       }
       <p class="muted small">
         Categories you add stay here for next time. Each category runs one challenge at a time.
+        Change or delete your own in Settings, My categories.
       </p>
     </section>
 

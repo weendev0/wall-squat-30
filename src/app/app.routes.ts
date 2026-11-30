@@ -50,6 +50,13 @@ export const routes: Routes = [
       import('./presentation/pages/settings/settings-page').then((m) => m.SettingsPage),
   },
   {
+    path: 'settings/categories',
+    loadComponent: () =>
+      import('./presentation/pages/my-categories/my-categories-page').then(
+        (m) => m.MyCategoriesPage,
+      ),
+  },
+  {
     path: 'add-attempt/:challengeId',
     canActivate: [requireChallengeDay],
     loadComponent: () =>

@@ -48,6 +48,16 @@
   --color-leaf: #6dbb4a;
   --color-leaf-dim: #1d3216;
   --color-leaf-ink: #bfe6a8;
+  // BR-33: three more pastel tones.
+  --color-peach: #f0903f;
+  --color-peach-dim: #3a2716;
+  --color-peach-ink: #ffc796;
+  --color-berry: #c674d2;
+  --color-berry-dim: #33203a;
+  --color-berry-ink: #ecbff2;
+  --color-latte: #b8977b;
+  --color-latte-dim: #2f2720;
+  --color-latte-ink: #e3cdb9;
 }
 
 // Cute mode: cream background, white cards, plum ink and pastel tones.
@@ -95,6 +105,15 @@
   --color-leaf: #8fcf6a;
   --color-leaf-dim: #e7f6dc;
   --color-leaf-ink: #335f1a;
+  --color-peach: #ffad6b;
+  --color-peach-dim: #ffe9d6;
+  --color-peach-ink: #8a4a12;
+  --color-berry: #d98ee0;
+  --color-berry-dim: #f9e4fa;
+  --color-berry-ink: #7a2a80;
+  --color-latte: #cfae92;
+  --color-latte-dim: #f4e9df;
+  --color-latte-ink: #5e4330;
 }
 
 /**
@@ -102,7 +121,8 @@
  * for one challenge category,
  * so a card, pill or button can use the challenge's own colour without knowing which it is.
  */
-.tone-exercise {
+.tone-exercise,
+.tone-coral {
   --tone: var(--color-accent);
   --tone-dim: var(--color-accent-dim);
   --tone-soft: var(--color-accent-soft);
@@ -153,6 +173,28 @@
   --tone-dim: var(--color-leaf-dim);
   --tone-soft: var(--color-leaf-ink);
   --tone-ink: var(--color-leaf-ink);
+}
+
+/** BR-33: the newer tones, built the same way. */
+.tone-peach {
+  --tone: var(--color-peach);
+  --tone-dim: var(--color-peach-dim);
+  --tone-soft: var(--color-peach-ink);
+  --tone-ink: var(--color-peach-ink);
+}
+
+.tone-berry {
+  --tone: var(--color-berry);
+  --tone-dim: var(--color-berry-dim);
+  --tone-soft: var(--color-berry-ink);
+  --tone-ink: var(--color-berry-ink);
+}
+
+.tone-latte {
+  --tone: var(--color-latte);
+  --tone-dim: var(--color-latte-dim);
+  --tone-soft: var(--color-latte-ink);
+  --tone-ink: var(--color-latte-ink);
 }
 
 /** Text in the challenge's colour must be a darker shade on the light background. */

@@ -15,7 +15,6 @@ import {
 } from '../../../application';
 import {
   CATEGORY_ICONS,
-  CATEGORY_TONES,
   CategoryTone,
   CustomCheckOffCategory,
   CustomCheckOffCategoryFields,
@@ -26,6 +25,8 @@ import {
   MAX_DAILY_GOAL,
   MAX_UNIT_LENGTH,
 } from '../../../domain';
+import { DeleteCategoryButton } from './delete-category-button';
+import { ToneSwatches } from './tone-swatches';
 
 /** A new category starts as 8 glasses of water: the first one Ween asked for. */
 const NEW_CATEGORY: CustomCheckOffCategoryFields = {
@@ -40,15 +41,16 @@ const NEW_CATEGORY: CustomCheckOffCategoryFields = {
 const MIN_COUNTED_GOAL = JUST_DONE_GOAL + 1;
 
 /**
- * BR-21, BR-22, BR-24: the bottom sheet on New challenge that adds or edits a daily
+ * BR-21, BR-22, BR-24: the bottom sheet (New challenge, My categories) that adds or edits a daily
  * check-off category of the user's own: name, colour, icon and how a day counts.
  * Pass `category` to edit it; leave it null to add a new one.
  */
 @Component({
   selector: 'app-category-sheet',
+  imports: [DeleteCategoryButton, ToneSwatches],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './category-sheet.html',
-  styleUrl: './category-sheet.scss',
+  styleUrls: ['./bottom-sheet.scss', './category-sheet.scss'],
 })
 export class CategorySheet {
   private readonly addUseCase = inject(AddCheckOffCategoryUseCase);
@@ -66,7 +68,6 @@ export class CategorySheet {
   readonly deleted = output<void>();
   readonly closed = output<void>();
 
-  protected readonly tones = CATEGORY_TONES;
   protected readonly icons = CATEGORY_ICONS;
   protected readonly maxNameLength = MAX_CHALLENGE_NAME_LENGTH;
   protected readonly maxUnitLength = MAX_UNIT_LENGTH;

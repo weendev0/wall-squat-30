@@ -99,15 +99,26 @@ describe('Dexie repositories', () => {
     await expect(checkIns.save({ ...checkIn, id: 'k2' })).rejects.toThrow();
   });
 
-  it('BR-15: keeps timed categories in the order they were added, and clears them', async () => {
+  it('BR-15, BR-34: keeps timed categories in order, edits in place, deletes and clears', async () => {
     const categories = new DexieTimedCategoryRepository(database);
-    await categories.save({ id: 't2', name: 'Plank' });
-    await categories.save({ id: 't1', name: 'Lunge hold' });
+    await categories.save({ id: 't2', name: 'Plank', tone: 'berry' });
+    await categories.save({ id: 't1', name: 'Lunge hold', tone: 'coral' });
 
-    expect((await categories.findAll()).map((category) => category.name)).toEqual([
-      'Plank',
-      'Lunge hold',
+    await categories.save({ id: 't2', name: 'Side plank', tone: 'latte' });
+
+    expect(await categories.findAll()).toEqual([
+      { id: 't2', name: 'Side plank', tone: 'latte' },
+      { id: 't1', name: 'Lunge hold', tone: 'coral' },
     ]);
+    expect(await categories.findById('t1')).toEqual({
+      id: 't1',
+      name: 'Lunge hold',
+      tone: 'coral',
+    });
+    expect(await categories.findById('missing')).toBeNull();
+
+    await categories.delete('t2');
+    expect((await categories.findAll()).map(({ id }) => id)).toEqual(['t1']);
 
     await categories.deleteAll();
     expect(await categories.findAll()).toEqual([]);

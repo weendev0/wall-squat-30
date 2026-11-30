@@ -19,20 +19,12 @@ describe('New challenge: your own check-off categories', () => {
     return screen;
   }
 
-  function type(screen: Screen, label: string, text: string): void {
-    const field = screen.harness.routeNativeElement!.querySelector<HTMLInputElement>(
-      `input[aria-label="${label}"]`,
-    )!;
-    field.value = text;
-    field.dispatchEvent(new Event('input'));
-  }
-
   it('BR-21: adds Water Drinking with 8 glasses, picks it and starts a challenge', async () => {
     const screen = await openCheckOff();
 
     await screen.click('+ Add category');
     expect(screen.text()).toContain('New category');
-    type(screen, 'Category name', 'Water Drinking');
+    await screen.type('Category name', 'Water Drinking');
     await screen.click('Add category');
 
     expect(fakes.checkOffCategories.items).toMatchObject([
@@ -51,7 +43,7 @@ describe('New challenge: your own check-off categories', () => {
   it('BR-22: a Just Done category needs no goal', async () => {
     const screen = await openCheckOff();
     await screen.click('+ Add category');
-    type(screen, 'Category name', 'Meditate');
+    await screen.type('Category name', 'Meditate');
     await screen.click('🧘');
     await screen.click('Just Done One tap a day');
     expect(screen.hasButton('Higher goal')).toBe(false);
@@ -64,7 +56,7 @@ describe('New challenge: your own check-off categories', () => {
   it('BR-21: shows why a name cannot be used', async () => {
     const screen = await openCheckOff();
     await screen.click('+ Add category');
-    type(screen, 'Category name', 'reading');
+    await screen.type('Category name', 'reading');
 
     await screen.click('Add category');
 
@@ -78,12 +70,14 @@ describe('New challenge: your own check-off categories', () => {
 
     await screen.click('💧 Water Drinking');
     await screen.click('Edit Water Drinking');
-    type(screen, 'Category name', 'Water');
+    await screen.type('Category name', 'Water');
     await screen.click('Save category');
     expect(fakes.checkOffCategories.items[0].name).toBe('Water');
 
     await screen.click('Edit Water');
     await screen.click('Delete category');
+    expect(fakes.checkOffCategories.items).toHaveLength(1);
+    await screen.click('Yes, delete');
     expect(fakes.checkOffCategories.items).toEqual([]);
     expect(screen.button('Reading').getAttribute('aria-pressed')).toBe('true');
   });

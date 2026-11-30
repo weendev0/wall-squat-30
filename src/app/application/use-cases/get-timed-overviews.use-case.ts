@@ -8,16 +8,20 @@ import {
   completeChallenge,
   DayResult,
   dayNumberOn,
+  findTimedCategoryByName,
   hasChallengeEnded,
   isTimedChallenge,
   LocalDate,
+  TimedCategory,
   TimedChallenge,
 } from '../../domain';
-import { AttemptRepository, ChallengeRepository, Clock } from '../ports';
+import { AttemptRepository, ChallengeRepository, Clock, TimedCategoryRepository } from '../ports';
 
 /** Everything the Today, Progress and Celebration screens need about one timed challenge. */
 export interface TimedOverview {
   readonly challenge: TimedChallenge;
+  /** BR-33: the user's own category it belongs to (its colour), or null for Wall Squat. */
+  readonly timedCategory: TimedCategory | null;
   readonly days: readonly DayResult[];
   readonly progress: ChallengeProgress;
   readonly attempts: readonly Attempt[];
@@ -41,6 +45,7 @@ export class GetTimedOverviewsUseCase {
   constructor(
     private readonly challenges: ChallengeRepository,
     private readonly attempts: AttemptRepository,
+    private readonly categories: TimedCategoryRepository,
     private readonly clock: Clock,
   ) {}
 
@@ -50,9 +55,11 @@ export class GetTimedOverviewsUseCase {
     const shown = all.filter((c) => c.status === 'active' || !c.celebrationShown);
     const challenges = await Promise.all(shown.map((c) => this.completeIfEnded(c, today)));
     const attempts = await this.attempts.findAll();
+    const categories = await this.categories.findAll();
 
     return challenges.sort(runningFirstThenOldest).map((challenge) => ({
       ...toOverview(challenge, attempts, today),
+      timedCategory: findTimedCategoryByName(categories, challenge.name),
       categoryBestSeconds: bestHoldOf(attemptsInSameCategory(challenge, all, attempts)),
     }));
   }
@@ -74,7 +81,7 @@ function toOverview(
   challenge: TimedChallenge,
   allAttempts: readonly Attempt[],
   today: LocalDate,
-): Omit<TimedOverview, 'categoryBestSeconds'> {
+): Omit<TimedOverview, 'timedCategory' | 'categoryBestSeconds'> {
   const attempts = allAttempts.filter((attempt) => attempt.challengeId === challenge.id);
   const days = buildDayResults(challenge, attempts, today);
   const isActive = challenge.status === 'active';

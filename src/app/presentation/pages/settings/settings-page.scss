@@ -48,6 +48,13 @@
   cursor: pointer;
 }
 
+// BR-34: opens My categories.
+.row-link {
+  color: var(--color-text-primary);
+  font-size: 17px;
+  text-decoration: none;
+}
+
 .reminder {
   display: flex;
   flex-direction: column;

@@ -1,0 +1,23 @@
+@if (rows().length > 0) {
+  <ul class="card list">
+    @for (row of rows(); track row.id) {
+      <li>
+        <button type="button" class="row" [class]="row.toneClass" (click)="picked.emit(row.sheet)">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="text">
+            <span class="name">
+              @if (row.icon) {
+                <span aria-hidden="true">{{ row.icon }}</span>
+              }
+              {{ row.name }}
+            </span>
+            <span class="muted small">{{ row.detail }}</span>
+          </span>
+          <span class="muted" aria-hidden="true">›</span>
+        </button>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="muted small empty">None yet.</p>
+}

@@ -71,8 +71,11 @@ function toneOf(selection: ChallengeSelection): string {
   if (selection === null) {
     return 'tone-exercise';
   }
-  const customCategory = selection.kind === 'checkoff' ? selection.overview.customCategory : null;
-  return challengeLook(selection.overview.challenge, customCategory).toneClass;
+  const category =
+    selection.kind === 'checkoff'
+      ? selection.overview.customCategory
+      : selection.overview.timedCategory;
+  return challengeLook(selection.overview.challenge, category).toneClass;
 }
 
 /** History also lists ended check-off challenges: "(finished)" or, for BR-31, "(restarted)". */
@@ -154,10 +157,10 @@ export class ChallengeTabs {
   readonly selectedId = input.required<string | null>();
 
   protected readonly tabs = computed<Tab[]>(() => {
-    const tabs: Tab[] = this.timed().map(({ challenge }) => ({
+    const tabs: Tab[] = this.timed().map(({ challenge, timedCategory }) => ({
       id: challenge.id,
       label: challenge.name,
-      toneClass: challengeLook(challenge).toneClass,
+      toneClass: challengeLook(challenge, timedCategory).toneClass,
     }));
     for (const { challenge, customCategory } of this.checkOffs()) {
       const label = tabLabel(challenge);

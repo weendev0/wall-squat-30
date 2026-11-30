@@ -1,0 +1,68 @@
+// The parts only the check-off category sheet has. The sheet itself is in bottom-sheet.scss.
+.icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.icon {
+  width: 42px;
+  height: 42px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 14px;
+  background: transparent;
+  font-size: 20px;
+  cursor: pointer;
+
+  &[aria-checked='true'] {
+    border-color: var(--tone);
+    background: var(--tone-dim);
+  }
+}
+
+.goal-kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.goal-kind {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 14px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+
+  &[aria-checked='true'] {
+    border-color: var(--tone);
+    background: var(--tone-dim);
+  }
+}
+
+.goal-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .chip {
+    min-width: 44px;
+    padding: 0;
+  }
+}
+
+.goal-value {
+  min-width: 36px;
+  font-size: 26px;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.unit {
+  flex: 1;
+  min-width: 0;
+}

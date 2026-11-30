@@ -1,11 +1,11 @@
-import { timedCategoryNames } from '../../domain';
+import { TimedCategoryChoice, timedCategoryChoices } from '../../domain';
 import { TimedCategoryRepository } from '../ports';
 
-/** BR-15: the category names New challenge offers, Wall Squat first. */
+/** BR-15, BR-33: the categories New challenge offers, with their colours, Wall Squat first. */
 export class GetTimedCategoriesUseCase {
   constructor(private readonly categories: TimedCategoryRepository) {}
 
-  async execute(): Promise<string[]> {
-    return timedCategoryNames(await this.categories.findAll());
+  async execute(): Promise<TimedCategoryChoice[]> {
+    return timedCategoryChoices(await this.categories.findAll());
   }
 }

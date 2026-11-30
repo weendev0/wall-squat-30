@@ -3,10 +3,13 @@ import { AddTimedCategoryUseCase } from '../use-cases/add-timed-category.use-cas
 import { CheckInUseCase } from '../use-cases/check-in.use-case';
 import { DeleteAttemptUseCase } from '../use-cases/delete-attempt.use-case';
 import { DeleteCheckOffCategoryUseCase } from '../use-cases/delete-check-off-category.use-case';
+import { DeleteTimedCategoryUseCase } from '../use-cases/delete-timed-category.use-case';
 import { EditCheckOffCategoryUseCase } from '../use-cases/edit-check-off-category.use-case';
+import { EditTimedCategoryUseCase } from '../use-cases/edit-timed-category.use-case';
 import { ExportHistoryCsvUseCase } from '../use-cases/export-history-csv.use-case';
 import { GetCheckOffCategoriesUseCase } from '../use-cases/get-check-off-categories.use-case';
 import { GetCheckOffOverviewsUseCase } from '../use-cases/get-check-off-overviews.use-case';
+import { GetOwnTimedCategoriesUseCase } from '../use-cases/get-own-timed-categories.use-case';
 import { GetSessionHistoryUseCase } from '../use-cases/get-session-history.use-case';
 import { GetTimedCategoriesUseCase } from '../use-cases/get-timed-categories.use-case';
 import { GetTimedOverviewsUseCase } from '../use-cases/get-timed-overviews.use-case';
@@ -53,9 +56,12 @@ export function createTestApp(startDate = '2026-11-16') {
     ),
     checkIn: new CheckInUseCase(challenges, checkIns, clock, ids),
     undoCheckIn: new UndoCheckInUseCase(challenges, checkIns),
-    getTimedOverviews: new GetTimedOverviewsUseCase(challenges, attempts, clock),
+    getTimedOverviews: new GetTimedOverviewsUseCase(challenges, attempts, categories, clock),
     getTimedCategories: new GetTimedCategoriesUseCase(categories),
     addTimedCategory: new AddTimedCategoryUseCase(categories, ids),
+    getOwnTimedCategories: new GetOwnTimedCategoriesUseCase(categories, challenges),
+    editTimedCategory: new EditTimedCategoryUseCase(categories, challenges),
+    deleteTimedCategory: new DeleteTimedCategoryUseCase(categories, challenges),
     getCheckOffOverviews: new GetCheckOffOverviewsUseCase(
       challenges,
       checkIns,

@@ -27,19 +27,7 @@
 
   <div class="field">
     <span class="field-label" id="tone-label">Colour</span>
-    <div class="swatches" role="radiogroup" aria-labelledby="tone-label">
-      @for (tone of tones; track tone) {
-        <button
-          type="button"
-          role="radio"
-          class="swatch"
-          [class]="'tone-' + tone"
-          [attr.aria-checked]="tone === current.tone"
-          [attr.aria-label]="tone"
-          (click)="setTone(tone)"
-        ></button>
-      }
-    </div>
+    <app-tone-swatches labelId="tone-label" [tone]="current.tone" (toneChange)="setTone($event)" />
   </div>
 
   <div class="field">
@@ -128,13 +116,12 @@
     </button>
   </div>
 
-  @if (isEditing()) {
-    @if (canDelete()) {
-      <button type="button" class="button-quiet delete" [disabled]="isSaving()" (click)="delete()">
-        Delete category
-      </button>
-    } @else {
-      <p class="muted small">A challenge uses this category, so it stays to keep your history.</p>
-    }
+  @if (category(); as editing) {
+    <app-delete-category-button
+      [name]="editing.name"
+      [canDelete]="canDelete()"
+      [disabled]="isSaving()"
+      (confirmed)="delete()"
+    />
   }
 </section>

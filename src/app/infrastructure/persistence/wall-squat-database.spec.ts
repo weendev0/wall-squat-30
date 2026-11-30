@@ -2,6 +2,7 @@ import Dexie from 'dexie';
 import { DexieAttemptRepository } from './dexie-attempt-repository';
 import { DexieChallengeRepository } from './dexie-challenge-repository';
 import { DexieCheckInRepository } from './dexie-check-in-repository';
+import { DexieTimedCategoryRepository } from './dexie-timed-category-repository';
 import { WallSquatDatabase } from './wall-squat-database';
 
 /**
@@ -192,6 +193,31 @@ describe('WallSquatDatabase upgrades', () => {
 
     expect(await challenges.findById('p1')).toEqual({ ...oldPlank, targetIncrease: null });
     expect(await challenges.findById('r1')).toEqual(oldReading);
+    upgraded.close();
+  });
+
+  it('version 5 to 6: old timed categories stay coral, as they always showed', async () => {
+    const version5 = new Dexie(name);
+    version5
+      .version(1)
+      .stores({ challenges: 'id, status, startDate', attempts: 'id, challengeId' });
+    version5.version(2).stores({ checkIns: 'id, challengeId, &[challengeId+dayNumber]' });
+    version5.version(3).stores({ timedCategories: 'id, order' });
+    version5.version(4).stores({ checkOffCategories: 'id, order' });
+    version5.version(5).stores({});
+    await version5.table('timedCategories').bulkPut([
+      { id: 't1', name: 'Plank', order: 0 },
+      { id: 't2', name: 'Lunge hold', order: 1 },
+    ]);
+    version5.close();
+
+    const upgraded = new WallSquatDatabase(name);
+    const categories = new DexieTimedCategoryRepository(upgraded);
+
+    expect(await categories.findAll()).toEqual([
+      { id: 't1', name: 'Plank', tone: 'coral' },
+      { id: 't2', name: 'Lunge hold', tone: 'coral' },
+    ]);
     upgraded.close();
   });
 });

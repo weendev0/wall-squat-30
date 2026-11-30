@@ -4,6 +4,7 @@ import {
   Challenge,
   CheckIn,
   CustomCheckOffCategory,
+  DEFAULT_TIMED_TONE,
   JUST_DONE_GOAL,
   TimedCategory,
   WALL_SQUAT_NAME,
@@ -97,6 +98,17 @@ export class WallSquatDatabase extends Dexie {
           .toCollection()
           .modify((challenge) => upgradeChallengeToVersion5(challenge)),
       );
+
+    // Version 6 (category colours, BR-33): every timed category gets a colour.
+    // Categories saved before keep the coral they always showed in.
+    this.version(6)
+      .stores({})
+      .upgrade((tx) =>
+        tx
+          .table('timedCategories')
+          .toCollection()
+          .modify((category) => upgradeTimedCategoryToVersion6(category)),
+      );
   }
 }
 
@@ -130,4 +142,9 @@ function upgradeChallengeToVersion5(challenge: Record<string, unknown>): void {
     return;
   }
   challenge['targetIncrease'] ??= null;
+}
+
+/** Every timed category saved before version 6 showed in coral, so it stays coral. */
+function upgradeTimedCategoryToVersion6(category: Record<string, unknown>): void {
+  category['tone'] ??= DEFAULT_TIMED_TONE;
 }

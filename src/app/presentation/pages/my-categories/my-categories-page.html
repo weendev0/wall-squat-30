@@ -1,0 +1,49 @@
+<main class="screen">
+  <a class="back" routerLink="/settings">‹ Settings</a>
+  <h1 class="screen-title">My categories</h1>
+  <p class="muted">
+    Tap a category to change its name, colour or goal. Wall Squat, Reading, Course and Study come
+    with the app and stay as they are.
+  </p>
+
+  <section aria-labelledby="timed-heading">
+    <h2 id="timed-heading" class="field-label">Timed</h2>
+    <app-category-list [rows]="timedRows()" (picked)="open($event)" />
+    <button type="button" class="chip add" (click)="open({ kind: 'timed', option: null })">
+      + Add timed category
+    </button>
+  </section>
+
+  <section aria-labelledby="checkoff-heading">
+    <h2 id="checkoff-heading" class="field-label">Daily check-off</h2>
+    <app-category-list [rows]="checkOffRows()" (picked)="open($event)" />
+    <button type="button" class="chip add" (click)="open({ kind: 'checkoff', option: null })">
+      + Add check-off category
+    </button>
+  </section>
+
+  <p class="muted small">
+    A category that a challenge uses, running or finished, cannot be deleted, so your history keeps
+    its name and colour.
+  </p>
+
+  @if (sheet(); as open) {
+    @if (open.kind === 'timed') {
+      <app-timed-category-sheet
+        [category]="open.option?.category ?? null"
+        [canDelete]="open.option !== null && !open.option.isInUse"
+        (saved)="onChanged()"
+        (deleted)="onChanged()"
+        (closed)="close()"
+      />
+    } @else {
+      <app-category-sheet
+        [category]="open.option?.category ?? null"
+        [canDelete]="open.option !== null && !open.option.isInUse"
+        (saved)="onChanged()"
+        (deleted)="onChanged()"
+        (closed)="close()"
+      />
+    }
+  }
+</main>

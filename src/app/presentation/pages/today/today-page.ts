@@ -87,7 +87,7 @@ export class TodayPage {
       if (!today) {
         return [];
       }
-      const look = challengeLook(overview.challenge);
+      const look = challengeLook(overview.challenge, overview.timedCategory);
       return [{ overview, look, today, detail: timedDetail(overview, today) }];
     }),
   );

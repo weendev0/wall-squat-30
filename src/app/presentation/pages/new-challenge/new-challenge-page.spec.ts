@@ -155,6 +155,30 @@ describe('New challenge screen', () => {
     expect(screen.hasButton('Plank · running')).toBe(true);
   });
 
+  it('BR-33: a new timed category takes the colour picked on its sheet', async () => {
+    const screen = await openScreen('/new-challenge');
+
+    await addCategory(screen, 'Plank', 'Berry');
+
+    expect(fakes.categories.items).toEqual([
+      { id: expect.any(String), name: 'Plank', tone: 'berry' },
+    ]);
+    const plank = screen.button('Plank');
+    expect(plank.classList).toContain('tone-berry');
+    expect(screen.button('Start challenge').classList).toContain('tone-berry');
+  });
+
+  it('BR-33: a new timed category starts on coral, and Cancel adds nothing', async () => {
+    const screen = await openScreen('/new-challenge');
+    await screen.click('+ Add category');
+
+    expect(screen.button('Coral').getAttribute('aria-checked')).toBe('true');
+    await screen.click('Cancel');
+
+    expect(fakes.categories.items).toEqual([]);
+    expect(screen.hasButton('Add category')).toBe(false);
+  });
+
   it('BR-16: a running category cannot start again, but another one can', async () => {
     await TestBed.inject(StartChallengeUseCase).execute(60);
 
@@ -183,13 +207,9 @@ describe('New challenge screen', () => {
 
 type Screen = Awaited<ReturnType<typeof openScreen>>;
 
-async function addCategory(screen: Screen, name: string): Promise<void> {
+async function addCategory(screen: Screen, name: string, colour = 'Coral'): Promise<void> {
   await screen.click('+ Add category');
-  const field = screen.harness.routeNativeElement!.querySelector<HTMLInputElement>(
-    'input[aria-label="New category name"]',
-  )!;
-  field.value = name;
-  field.dispatchEvent(new Event('input'));
-  await screen.harness.fixture.whenStable();
-  await screen.click('Add');
+  await screen.type('Category name', name);
+  await screen.click(colour);
+  await screen.click('Add category');
 }

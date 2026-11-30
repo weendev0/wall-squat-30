@@ -30,7 +30,7 @@ export function checkInShareTarget(overview: CheckOffOverview, dayNumber: number
  * today's best time once the day is done, otherwise the progress so far.
  */
 export function timedTodayShareTarget(overview: TimedOverview, dayNumber: number): ShareTarget {
-  const look = challengeLook(overview.challenge);
+  const look = challengeLook(overview.challenge, overview.timedCategory);
   const category = categoryOf(look);
   const card = isDayDone(overview, dayNumber)
     ? timedDayShareCard(overview, dayNumber, category)
@@ -62,7 +62,7 @@ function isDayDone(overview: TimedOverview | CheckOffOverview, dayNumber: number
 
 /** BR-31: card E, for a finished timed challenge (Celebration). */
 export function timedCompletionShareTarget(overview: TimedOverview): ShareTarget {
-  const look = challengeLook(overview.challenge);
+  const look = challengeLook(overview.challenge, overview.timedCategory);
   return { card: timedCompletionShareCard(overview, categoryOf(look)), toneClass: look.toneClass };
 }
 

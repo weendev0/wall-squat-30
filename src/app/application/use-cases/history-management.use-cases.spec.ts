@@ -43,7 +43,7 @@ describe('history management use cases', () => {
   describe('ResetHistoryUseCase (BR-11)', () => {
     it('deletes every challenge, attempt and saved category', async () => {
       const app = await appWithTwoAttempts();
-      await app.addTimedCategory.execute('Plank');
+      await app.addTimedCategory.execute({ name: 'Plank', tone: 'berry' });
 
       await app.resetHistory.execute();
 
