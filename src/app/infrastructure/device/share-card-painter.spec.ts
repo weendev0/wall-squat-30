@@ -33,6 +33,7 @@ const WATER_DAY: DayShareCard = {
   summary: '8 of 8 glasses ✅',
   note: 'Kept a bottle on my desk',
   currentStreak: 5,
+  goal: '8 glasses a day',
 };
 
 const SQUAT_DONE: CompletionShareCard = {
@@ -41,6 +42,7 @@ const SQUAT_DONE: CompletionShareCard = {
   category: { label: 'Exercise', icon: '' },
   days: DAYS,
   dateRange: '1 Nov → 30 Nov',
+  goal: 'target 1:00',
   daysComplete: 28,
   stats: [
     { label: 'Best', value: '1:42' },
