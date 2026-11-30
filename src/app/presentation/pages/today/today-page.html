@@ -37,6 +37,7 @@
         [days]="card.overview.days"
         [streak]="card.overview.progress.currentStreak"
         [daysComplete]="card.overview.progress.daysComplete"
+        (click)="toggleShare(card.overview.challenge.id, $event)"
       >
         <button
           type="button"
@@ -47,17 +48,19 @@
         >
           START
         </button>
-        <div card-extra class="share-row">
-          <button
-            type="button"
-            class="share-button"
-            [attr.aria-label]="'Share ' + card.overview.challenge.name"
-            (click)="shareTimed(card)"
-          >
-            <app-share-icon />
-            Share
-          </button>
-        </div>
+        @if (shareOpenFor() === card.overview.challenge.id) {
+          <div card-extra class="share-row">
+            <button
+              type="button"
+              class="share-button"
+              [attr.aria-label]="'Share ' + card.overview.challenge.name"
+              (click)="shareTimed(card)"
+            >
+              <app-share-icon />
+              Share
+            </button>
+          </div>
+        }
       </app-challenge-card>
     }
 
@@ -77,6 +80,7 @@
         [days]="card.overview.days"
         [streak]="card.overview.progress.currentStreak"
         [daysComplete]="card.overview.progress.daysComplete"
+        (click)="toggleShare(card.overview.challenge.id, $event)"
       >
         @if (card.counter; as counter) {
           <button
@@ -107,17 +111,19 @@
             >
           </div>
         }
-        <div card-extra class="share-row">
-          <button
-            type="button"
-            class="share-button"
-            [attr.aria-label]="'Share ' + card.overview.challenge.name"
-            (click)="shareCheckOff(card)"
-          >
-            <app-share-icon />
-            Share
-          </button>
-        </div>
+        @if (shareOpenFor() === card.overview.challenge.id) {
+          <div card-extra class="share-row">
+            <button
+              type="button"
+              class="share-button"
+              [attr.aria-label]="'Share ' + card.overview.challenge.name"
+              (click)="shareCheckOff(card)"
+            >
+              <app-share-icon />
+              Share
+            </button>
+          </div>
+        }
       </app-challenge-card>
     }
   </section>

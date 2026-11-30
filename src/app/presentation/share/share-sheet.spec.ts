@@ -1,5 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { CheckInUseCase, StartCheckOffChallengeUseCase } from '../../application';
+import {
+  AddCheckOffCategoryUseCase,
+  CheckInUseCase,
+  StartCheckOffChallengeUseCase,
+} from '../../application';
 import { CheckOffChallenge } from '../../domain';
 import { createChallengeHistory } from '../testing/challenge-history';
 import { openScreen, setUpApp } from '../testing/screen-test-helpers';
@@ -21,14 +25,72 @@ describe('Share sheet', () => {
     await TestBed.inject(CheckInUseCase).execute({ challengeId: reading.id, note });
   }
 
+  type Screen = Awaited<ReturnType<typeof openScreen>>;
+
+  /** Taps the card's empty space, then waits for the screen to update. */
+  async function tapCard(screen: Screen, name: string) {
+    screen.harness
+      .routeNativeElement!.querySelector<HTMLElement>(`[aria-label="${name}"]`)!
+      .click();
+    await screen.harness.fixture.whenStable();
+  }
+
+  /** BR-31: Share shows once the card is tapped. */
+  async function shareFromToday(screen: Screen, name: string) {
+    await tapCard(screen, name);
+    await screen.click(`Share ${name}`);
+  }
+
   function noteSwitch(screen: Awaited<ReturnType<typeof openScreen>>) {
     return screen.harness.routeNativeElement!.querySelector<HTMLInputElement>('.note-switch input');
   }
 
-  it('is on every Today card, and shares the progress before the day is done', async () => {
+  it('shows Share only after tapping the card, and hides it on a second tap', async () => {
+    const screen = await openScreen('/today');
+    expect(screen.hasButton('Share Atomic Habits')).toBe(false);
+
+    await tapCard(screen, 'Atomic Habits');
+    expect(screen.hasButton('Share Atomic Habits')).toBe(true);
+
+    await tapCard(screen, 'Atomic Habits');
+    expect(screen.hasButton('Share Atomic Habits')).toBe(false);
+  });
+
+  it('moves Share to the card tapped last', async () => {
+    await createChallengeHistory(fakes, [], 8); // Wall Squat runs next to Atomic Habits
     const screen = await openScreen('/today');
 
-    await screen.click('Share Atomic Habits');
+    await tapCard(screen, 'Atomic Habits');
+    await tapCard(screen, 'Wall Squat');
+
+    expect(screen.hasButton('Share Wall Squat')).toBe(true);
+    expect(screen.hasButton('Share Atomic Habits')).toBe(false);
+  });
+
+  it("does not show Share when tapping a card's own button, such as +1 glass", async () => {
+    const water = await TestBed.inject(AddCheckOffCategoryUseCase).execute({
+      name: 'Water Drinking',
+      tone: 'sky',
+      icon: '💧',
+      dailyGoal: 8,
+      unit: 'glasses',
+    });
+    await TestBed.inject(StartCheckOffChallengeUseCase).execute({
+      name: 'Water',
+      customCategoryId: water.id,
+    });
+    const screen = await openScreen('/today');
+
+    await screen.click('+1 glass');
+
+    expect((await fakes.checkIns.findAll()).map((checkIn) => checkIn.count)).toEqual([1]);
+    expect(screen.hasButton('Share Water')).toBe(false);
+  });
+
+  it('can share every Today card, with the progress before the day is done', async () => {
+    const screen = await openScreen('/today');
+
+    await shareFromToday(screen, 'Atomic Habits');
 
     expect(fakes.shareImages.rendered[0].card).toMatchObject({
       kind: 'day',
@@ -45,7 +107,7 @@ describe('Share sheet', () => {
     const squat = await createChallengeHistory(fakes, [{ dayNumber: 3, durationSeconds: 75 }], 3);
     const screen = await openScreen('/today');
 
-    await screen.click(`Share ${squat.name}`);
+    await shareFromToday(screen, squat.name);
 
     expect(fakes.shareImages.rendered[0].card).toMatchObject({
       kind: 'day',
@@ -59,7 +121,7 @@ describe('Share sheet', () => {
     await createChallengeHistory(fakes, [{ dayNumber: 1, durationSeconds: 70 }], 2);
     const screen = await openScreen('/today');
 
-    await screen.click('Share Wall Squat');
+    await shareFromToday(screen, 'Wall Squat');
 
     expect(fakes.shareImages.rendered[0].card).toMatchObject({ headline: '1', dayNumber: 2 });
   });
@@ -68,7 +130,7 @@ describe('Share sheet', () => {
     await markTodayDone('Make it obvious');
     const screen = await openScreen('/today');
 
-    await screen.click('Share Atomic Habits');
+    await shareFromToday(screen, 'Atomic Habits');
 
     expect(screen.text()).toContain('Share your result');
     const [drawn] = fakes.shareImages.rendered;
@@ -80,7 +142,7 @@ describe('Share sheet', () => {
   it('sends the picture with its caption from the share sheet', async () => {
     await markTodayDone();
     const screen = await openScreen('/today');
-    await screen.click('Share Atomic Habits');
+    await shareFromToday(screen, 'Atomic Habits');
 
     await screen.click('Share…');
 
@@ -94,7 +156,7 @@ describe('Share sheet', () => {
   it('adds the note to the picture and caption only when switched on', async () => {
     await markTodayDone('Make it obvious');
     const screen = await openScreen('/today');
-    await screen.click('Share Atomic Habits');
+    await shareFromToday(screen, 'Atomic Habits');
 
     noteSwitch(screen)!.click();
     await screen.harness.fixture.whenStable();
@@ -108,7 +170,7 @@ describe('Share sheet', () => {
     await markTodayDone();
     const screen = await openScreen('/today');
 
-    await screen.click('Share Atomic Habits');
+    await shareFromToday(screen, 'Atomic Habits');
 
     expect(noteSwitch(screen)).toBeNull();
   });
@@ -117,7 +179,7 @@ describe('Share sheet', () => {
     fakes.resultSharer.outcome = 'opened-whatsapp';
     await markTodayDone();
     const screen = await openScreen('/today');
-    await screen.click('Share Atomic Habits');
+    await shareFromToday(screen, 'Atomic Habits');
 
     await screen.click('Share…');
 
@@ -127,7 +189,7 @@ describe('Share sheet', () => {
   it('copies the message as text', async () => {
     await markTodayDone();
     const screen = await openScreen('/today');
-    await screen.click('Share Atomic Habits');
+    await shareFromToday(screen, 'Atomic Habits');
 
     await screen.click('Copy as text');
 
@@ -140,7 +202,7 @@ describe('Share sheet', () => {
   it('closes again', async () => {
     await markTodayDone();
     const screen = await openScreen('/today');
-    await screen.click('Share Atomic Habits');
+    await shareFromToday(screen, 'Atomic Habits');
 
     await screen.click('Close');
 
