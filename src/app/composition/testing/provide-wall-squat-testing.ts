@@ -2,7 +2,9 @@ import { EnvironmentProviders, Provider } from '@angular/core';
 import {
   FakeClock,
   FakeFileSharer,
+  FakeResultSharer,
   FakeScreenWakeLock,
+  FakeShareImageRenderer,
   FakeSoundPlayer,
   InMemoryAttemptRepository,
   InMemoryChallengeRepository,
@@ -20,7 +22,9 @@ import {
   FILE_SHARER,
   ID_GENERATOR,
   provideWallSquat,
+  RESULT_SHARER,
   SCREEN_WAKE_LOCK,
+  SHARE_IMAGE_RENDERER,
   SOUND_PLAYER,
   TIMED_CATEGORY_REPOSITORY,
 } from '../provide-wall-squat';
@@ -42,6 +46,8 @@ export function provideWallSquatTesting(today = '2026-11-16') {
     sound: new FakeSoundPlayer(),
     wakeLock: new FakeScreenWakeLock(),
     fileSharer: new FakeFileSharer(),
+    resultSharer: new FakeResultSharer(),
+    shareImages: new FakeShareImageRenderer(),
   };
 
   const providers: (Provider | EnvironmentProviders)[] = [
@@ -56,6 +62,8 @@ export function provideWallSquatTesting(today = '2026-11-16') {
     { provide: SOUND_PLAYER, useValue: fakes.sound },
     { provide: SCREEN_WAKE_LOCK, useValue: fakes.wakeLock },
     { provide: FILE_SHARER, useValue: fakes.fileSharer },
+    { provide: RESULT_SHARER, useValue: fakes.resultSharer },
+    { provide: SHARE_IMAGE_RENDERER, useValue: fakes.shareImages },
   ];
 
   return { providers, fakes };

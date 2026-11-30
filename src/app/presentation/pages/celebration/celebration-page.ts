@@ -1,6 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CHALLENGE_LENGTH_DAYS } from '../../../domain';
+import { ShareIcon } from '../../share/share-icon';
+import { ShareSheet } from '../../share/share-sheet';
+import {
+  checkOffCompletionShareTarget,
+  ShareTarget,
+  timedCompletionShareTarget,
+} from '../../share/share-target';
 import { DurationPipe } from '../../shared/duration.pipe';
 import { ChallengeStore } from '../../state/challenge-store';
 import { CheckOffStore } from '../../state/check-off-store';
@@ -20,11 +27,11 @@ const CONFETTI_COUNT = 24;
 
 /**
  * Screen 11: shown once after day 30, with the final numbers of the challenge:
- * timed (BR-10) or Reading, Course or Study (BR-18).
+ * timed (BR-10) or Reading, Course or Study (BR-18). BR-28: the result can be shared.
  */
 @Component({
   selector: 'app-celebration-page',
-  imports: [DurationPipe],
+  imports: [DurationPipe, ShareIcon, ShareSheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './celebration-page.html',
   styleUrl: './celebration-page.scss',
@@ -44,6 +51,8 @@ export class CelebrationPage {
     this.timed ? null : this.checkOffStore.find(this.challengeId()),
   );
   protected readonly challengeLength = CHALLENGE_LENGTH_DAYS;
+  /** The card on the open share sheet, or null when it is closed. */
+  protected readonly shareTarget = signal<ShareTarget | null>(null);
   protected readonly confetti: readonly ConfettiPiece[] = Array.from(
     { length: CONFETTI_COUNT },
     (_, index) => ({
@@ -54,6 +63,15 @@ export class CelebrationPage {
       color: CONFETTI_COLORS[index % CONFETTI_COLORS.length],
     }),
   );
+
+  protected openShare(): void {
+    const checkOff = this.checkOff();
+    if (checkOff) {
+      this.shareTarget.set(checkOffCompletionShareTarget(checkOff));
+    } else if (this.timed) {
+      this.shareTarget.set(timedCompletionShareTarget(this.timed));
+    }
+  }
 
   protected async startNewChallenge(): Promise<void> {
     await this.markShown();

@@ -16,11 +16,19 @@ import {
   Clock,
   FileSharer,
   IdGenerator,
+  ResultSharer,
+  ResultShareOutcome,
   ScreenWakeLock,
+  ShareImage,
+  ShareImageOptions,
+  ShareImageRenderer,
   ShareOutcome,
+  SharePost,
   SoundPlayer,
   TimedCategoryRepository,
 } from '../ports';
+import { ShareCard } from '../sharing/share-card';
+import { SharePalette } from '../sharing/share-palette';
 
 /** In-memory stand-ins for the ports, so use cases can be tested without a browser. */
 
@@ -215,5 +223,39 @@ export class FakeFileSharer implements FileSharer {
   async shareText(fileName: string, text: string): Promise<ShareOutcome> {
     this.sharedFiles.push({ fileName, text });
     return this.outcome;
+  }
+}
+
+/** Keeps what was shared or copied instead of opening the share sheet. */
+export class FakeResultSharer implements ResultSharer {
+  readonly sharedPosts: SharePost[] = [];
+  readonly copiedTexts: string[] = [];
+  outcome: ResultShareOutcome = 'shared';
+  canCopy = true;
+
+  async share(post: SharePost): Promise<ResultShareOutcome> {
+    this.sharedPosts.push(post);
+    return this.outcome;
+  }
+
+  async copyText(text: string): Promise<boolean> {
+    if (this.canCopy) {
+      this.copiedTexts.push(text);
+    }
+    return this.canCopy;
+  }
+}
+
+/** Remembers each card it was asked to draw and hands back a tiny stand-in picture. */
+export class FakeShareImageRenderer implements ShareImageRenderer {
+  readonly rendered: { card: ShareCard; palette: SharePalette; options: ShareImageOptions }[] = [];
+
+  async render(
+    card: ShareCard,
+    palette: SharePalette,
+    options: ShareImageOptions,
+  ): Promise<ShareImage> {
+    this.rendered.push({ card, palette, options });
+    return { png: new Blob(['png'], { type: 'image/png' }), previewUrl: 'data:image/png;base64,' };
   }
 }

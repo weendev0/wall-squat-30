@@ -1,6 +1,8 @@
 // The application layer: use cases that combine domain rules with storage through ports.
 export * from './ports';
 export * from './reminders/daily-reminder-calendar';
+export * from './sharing/share-card';
+export * from './sharing/share-palette';
 export * from './use-cases/add-check-off-category.use-case';
 export * from './use-cases/add-timed-category.use-case';
 export * from './use-cases/check-in.use-case';

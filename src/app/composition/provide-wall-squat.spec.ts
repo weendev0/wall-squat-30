@@ -11,10 +11,14 @@ import {
   StartChallengeUseCase,
 } from '../application';
 import { BrowserFileSharer } from '../infrastructure/device/browser-file-sharer';
+import { BrowserResultSharer } from '../infrastructure/device/browser-result-sharer';
+import { CanvasShareImageRenderer } from '../infrastructure/device/canvas-share-image-renderer';
 import { BrowserScreenWakeLock } from '../infrastructure/device/browser-screen-wake-lock';
 import { WebAudioSoundPlayer } from '../infrastructure/device/web-audio-sound-player';
 import {
   FILE_SHARER,
+  RESULT_SHARER,
+  SHARE_IMAGE_RENDERER,
   provideWallSquat,
   SCREEN_WAKE_LOCK,
   SOUND_PLAYER,
@@ -49,6 +53,11 @@ describe('provideWallSquat', () => {
     expect(TestBed.inject(SOUND_PLAYER)).toBeInstanceOf(WebAudioSoundPlayer);
     expect(TestBed.inject(SCREEN_WAKE_LOCK)).toBeInstanceOf(BrowserScreenWakeLock);
     expect(TestBed.inject(FILE_SHARER)).toBeInstanceOf(BrowserFileSharer);
+  });
+
+  it('provides the result sharing of the browser', () => {
+    expect(TestBed.inject(RESULT_SHARER)).toBeInstanceOf(BrowserResultSharer);
+    expect(TestBed.inject(SHARE_IMAGE_RENDERER)).toBeInstanceOf(CanvasShareImageRenderer);
   });
 
   it('wires the use cases to real storage end to end', async () => {

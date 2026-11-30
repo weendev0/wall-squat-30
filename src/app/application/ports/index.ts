@@ -7,4 +7,6 @@ export * from './id-generator';
 export * from './screen-wake-lock';
 export * from './sound-player';
 export * from './file-sharer';
+export * from './result-sharer';
+export * from './share-image-renderer';
 export * from './timed-category-repository';

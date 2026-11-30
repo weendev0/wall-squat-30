@@ -1,8 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CheckOffOverview, TimedOverview } from '../../../application';
 import { CheckIn, DayResult, formatDuration, isCountedGoal } from '../../../domain';
 import { CLOCK, SOUND_PLAYER } from '../../../composition/provide-wall-squat';
+import { ShareIcon } from '../../share/share-icon';
+import { ShareSheet } from '../../share/share-sheet';
+import { checkInShareTarget, ShareTarget } from '../../share/share-target';
 import { ChallengeCard } from '../../shared/challenge-card';
 import { CategoryLook, challengeLook } from '../../shared/challenge-category';
 import { shortDateLabel } from '../../shared/date-label';
@@ -42,10 +45,11 @@ interface Counter {
 /**
  * Screens 1 and 12: every running challenge, each on its own card (BR-13, BR-16).
  * A timed card starts its timer; a check-off card opens Check-in.
+ * BR-28: a check-off card that is done today can be shared.
  */
 @Component({
   selector: 'app-today-page',
-  imports: [ChallengeCard, DurationPipe, RouterLink],
+  imports: [ChallengeCard, DurationPipe, RouterLink, ShareIcon, ShareSheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './today-page.html',
   styleUrl: './today-page.scss',
@@ -57,6 +61,8 @@ export class TodayPage {
   private readonly router = inject(Router);
 
   protected readonly dateLabel = shortDateLabel(inject(CLOCK).today());
+  /** The card on the open share sheet, or null when it is closed. */
+  protected readonly shareTarget = signal<ShareTarget | null>(null);
   protected readonly savedNotice = computed(() => {
     const notice = this.challengeStore.savedNotice();
     if (notice === null) {
@@ -127,6 +133,14 @@ export class TodayPage {
       this.sound.playChime();
     }
     await this.checkOffStore.checkIn({ challengeId: card.overview.challenge.id, count });
+  }
+
+  protected openShare(card: CheckOffCard): void {
+    this.shareTarget.set(checkInShareTarget(card.overview, card.dayNumber));
+  }
+
+  protected closeShare(): void {
+    this.shareTarget.set(null);
   }
 
   protected dismissNotice(): void {

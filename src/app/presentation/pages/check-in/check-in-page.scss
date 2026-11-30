@@ -116,3 +116,11 @@
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
+
+// BR-28: Share sits under Save once the day is saved as done.
+.share {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}

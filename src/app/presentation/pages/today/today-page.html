@@ -96,7 +96,24 @@
             >
           </div>
         }
+        @if (card.isDoneToday) {
+          <div card-extra class="share-row">
+            <button
+              type="button"
+              class="share-button"
+              [attr.aria-label]="'Share ' + card.overview.challenge.name"
+              (click)="openShare(card)"
+            >
+              <app-share-icon />
+              Share
+            </button>
+          </div>
+        }
       </app-challenge-card>
     }
   </section>
+
+  @if (shareTarget(); as target) {
+    <app-share-sheet [target]="target" (closed)="closeShare()" />
+  }
 </main>

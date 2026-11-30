@@ -90,4 +90,14 @@
   <button type="button" class="button-primary save" [disabled]="isSaving()" (click)="save()">
     Save
   </button>
+  @if (canShare()) {
+    <button type="button" class="button-secondary share" (click)="openShare()">
+      <app-share-icon />
+      Share
+    </button>
+  }
+
+  @if (shareTarget(); as target) {
+    <app-share-sheet [target]="target" (closed)="shareTarget.set(null)" />
+  }
 </main>

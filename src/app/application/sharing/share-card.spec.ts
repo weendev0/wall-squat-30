@@ -1,0 +1,209 @@
+import { createTestApp } from '../testing/test-app';
+import {
+  checkInShareCard,
+  checkOffCompletionShareCard,
+  shareCaption,
+  shareFileName,
+  shareText,
+  timedCompletionShareCard,
+} from './share-card';
+
+const READING = { label: 'Reading', icon: '' };
+const WATER = { label: 'Water Drinking', icon: '💧' };
+const EXERCISE = { label: 'Exercise', icon: '' };
+
+/** BR-28: what a share picture shows and what its message says. */
+describe('Share cards', () => {
+  describe('daily check-in (card B)', () => {
+    async function readingOnDay3() {
+      const app = createTestApp('2026-11-23');
+      const reading = await app.startCheckOffChallenge.execute({
+        name: 'Atomic Habits',
+        category: 'reading',
+      });
+      await app.checkIn.execute({ challengeId: reading.id });
+      app.clock.currentDate = '2026-11-24';
+      await app.checkIn.execute({ challengeId: reading.id });
+      app.clock.currentDate = '2026-11-25';
+      await app.checkIn.execute({ challengeId: reading.id, note: 'Make it obvious' });
+      const [overview] = await app.getCheckOffOverviews.execute();
+      return overview;
+    }
+
+    it('shows Done with a tick, the 30 days and the streak for Just Done', async () => {
+      const card = checkInShareCard(await readingOnDay3(), 3, READING);
+
+      expect(card).toMatchObject({
+        kind: 'check-in',
+        challengeName: 'Atomic Habits',
+        category: READING,
+        dayNumber: 3,
+        headline: 'Done',
+        headlineSuffix: '✓',
+        amount: '',
+        note: 'Make it obvious',
+        currentStreak: 3,
+      });
+      expect(card.days).toHaveLength(30);
+      expect(card.days.slice(0, 4)).toEqual(['done', 'done', 'done', 'open']);
+    });
+
+    it('says the day and streak in the caption, and adds the note only when asked', async () => {
+      const card = checkInShareCard(await readingOnDay3(), 3, READING);
+
+      expect(shareCaption(card)).toBe(
+        'Day 3 of my 30-day Atomic Habits challenge: done ✅ 🔥 3-day streak',
+      );
+      expect(shareCaption(card, true)).toBe(
+        'Day 3 of my 30-day Atomic Habits challenge: done ✅ 🔥 3-day streak\n“Make it obvious”',
+      );
+    });
+
+    it('puts the days so far as ✅ and ⬜ in the text message, with the app name', async () => {
+      const app = createTestApp('2026-11-23');
+      const reading = await app.startCheckOffChallenge.execute({
+        name: 'Book',
+        category: 'reading',
+      });
+      await app.checkIn.execute({ challengeId: reading.id });
+      app.clock.currentDate = '2026-11-25'; // day 2 missed
+      await app.checkIn.execute({ challengeId: reading.id });
+      const [overview] = await app.getCheckOffOverviews.execute();
+
+      const text = shareText(checkInShareCard(overview, 3, READING));
+
+      expect(text).toBe('Day 3 of my 30-day Book challenge: done ✅\n✅⬜✅\n\n30 Days Challenges');
+    });
+
+    it('shows the count against the goal for a counted category such as water', async () => {
+      const app = createTestApp('2026-11-23');
+      const water = await app.addCheckOffCategory.execute({
+        name: 'Water Drinking',
+        tone: 'sky',
+        icon: '💧',
+        dailyGoal: 8,
+        unit: 'glasses',
+      });
+      const challenge = await app.startCheckOffChallenge.execute({
+        name: 'Drink more water',
+        customCategoryId: water.id,
+      });
+      await app.checkIn.execute({ challengeId: challenge.id, count: 8 });
+      const [overview] = await app.getCheckOffOverviews.execute();
+
+      const card = checkInShareCard(overview, 1, WATER);
+
+      expect(card).toMatchObject({
+        headline: '8',
+        headlineSuffix: 'of 8 glasses',
+        amount: '8 of 8 glasses',
+      });
+      expect(shareCaption(card)).toBe(
+        'Day 1 of my 30-day Drink more water challenge: 8 of 8 glasses ✅',
+      );
+      expect(shareFileName(card)).toBe('30-days-drink-more-water-day-1.png');
+    });
+  });
+
+  describe('30-day completion (card E)', () => {
+    it('shows the days done, best, average and longest streak of a timed challenge', async () => {
+      const app = createTestApp('2026-11-01');
+      const squat = await app.startChallenge.execute(60);
+      for (const [dayNumber, durationSeconds] of [
+        [1, 62],
+        [2, 102],
+        [3, 61],
+      ]) {
+        app.clock.currentDate = `2026-11-0${dayNumber}`;
+        await app.recordAttempt.execute({
+          challengeId: squat.id,
+          durationSeconds,
+          source: 'timer',
+        });
+      }
+      app.clock.currentDate = '2026-12-01'; // the day after day 30
+      const [overview] = await app.getTimedOverviews.execute();
+
+      const card = timedCompletionShareCard(overview, EXERCISE);
+
+      expect(card).toMatchObject({
+        kind: 'completion',
+        challengeName: 'Wall Squat',
+        dateRange: '1 Nov → 30 Nov',
+        daysComplete: 3,
+        stats: [
+          { label: 'Best', value: '1:42' },
+          { label: 'Average', value: '1:15' },
+          { label: 'Longest streak', value: '3 days' },
+        ],
+      });
+      expect(shareCaption(card)).toBe(
+        'I finished my 30-day Wall Squat challenge! 🏆 3/30 days. Best hold 1:42.',
+      );
+      expect(shareFileName(card)).toBe('30-days-wall-squat-completed.png');
+    });
+
+    it('shows the longest streak, make-ups and notes of a Just Done challenge', async () => {
+      const app = createTestApp('2026-11-01');
+      const reading = await app.startCheckOffChallenge.execute({
+        name: 'Book',
+        category: 'reading',
+      });
+      await app.checkIn.execute({ challengeId: reading.id, note: 'Chapter 1' });
+      app.clock.currentDate = '2026-11-03';
+      await app.checkIn.execute({ challengeId: reading.id, dayNumber: 2 }); // a make-up
+      await app.checkIn.execute({ challengeId: reading.id });
+      app.clock.currentDate = '2026-12-01';
+      const [overview] = await app.getCheckOffOverviews.execute();
+
+      const card = checkOffCompletionShareCard(overview, READING);
+
+      expect(card.daysComplete).toBe(3);
+      expect(card.stats).toEqual([
+        { label: 'Longest streak', value: '1 day' },
+        { label: 'Make-ups', value: '1' },
+        { label: 'Notes', value: '1' },
+      ]);
+      expect(shareCaption(card)).toBe(
+        'I finished my 30-day Book challenge! 🏆 3/30 days. Longest streak 1 day.',
+      );
+    });
+
+    it('adds up everything counted for a counted challenge', async () => {
+      const app = createTestApp('2026-11-01');
+      const water = await app.addCheckOffCategory.execute({
+        name: 'Water Drinking',
+        tone: 'sky',
+        icon: '💧',
+        dailyGoal: 8,
+        unit: 'glasses',
+      });
+      const challenge = await app.startCheckOffChallenge.execute({
+        name: 'Water',
+        customCategoryId: water.id,
+      });
+      await app.checkIn.execute({ challengeId: challenge.id, count: 8 });
+      app.clock.currentDate = '2026-11-02';
+      await app.checkIn.execute({ challengeId: challenge.id, count: 5 });
+      app.clock.currentDate = '2026-12-01';
+      const [overview] = await app.getCheckOffOverviews.execute();
+
+      const card = checkOffCompletionShareCard(overview, WATER);
+
+      expect(card.stats[2]).toEqual({ label: 'Total glasses', value: '13' });
+      expect(card.days.slice(0, 2)).toEqual(['done', 'partly']);
+    });
+
+    it('does not say "challenge" twice when the name already ends with it', async () => {
+      const app = createTestApp('2026-11-01');
+      await app.startChallenge.execute(60, 'Plank Challenge');
+      app.clock.currentDate = '2026-12-01';
+      const [overview] = await app.getTimedOverviews.execute();
+
+      const card = timedCompletionShareCard(overview, EXERCISE);
+
+      expect(shareCaption(card)).toBe('I finished my 30-day Plank Challenge! 🏆 0/30 days.');
+      expect(card.stats[0]).toEqual({ label: 'Best', value: '–' });
+    });
+  });
+});
