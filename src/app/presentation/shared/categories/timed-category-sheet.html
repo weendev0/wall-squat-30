@@ -1,0 +1,61 @@
+@let current = fields();
+<div class="backdrop" (click)="closed.emit()"></div>
+<section
+  class="sheet"
+  [class]="'tone-' + current.tone"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="timed-category-sheet-title"
+>
+  <div class="grab" aria-hidden="true"></div>
+  <h2 id="timed-category-sheet-title" class="sheet-title">
+    {{ isEditing() ? 'Edit timed category' : 'New timed category' }}
+  </h2>
+
+  <label class="field">
+    <span class="field-label">Name</span>
+    <input
+      class="text-field"
+      aria-label="Category name"
+      [value]="current.name"
+      (input)="setName($any($event.target).value)"
+      (keydown.enter)="save()"
+      [attr.maxlength]="maxNameLength"
+      placeholder="For example Plank"
+      autocomplete="off"
+    />
+  </label>
+
+  <div class="field">
+    <span class="field-label" id="timed-tone-label">Colour</span>
+    <app-tone-swatches
+      labelId="timed-tone-label"
+      [tone]="current.tone"
+      (toneChange)="setTone($event)"
+    />
+  </div>
+
+  @if (isEditing()) {
+    <p class="muted small">A new name is given to this category's challenges too.</p>
+  }
+
+  @if (errorMessage()) {
+    <p class="error-text" role="alert">{{ errorMessage() }}</p>
+  }
+
+  <div class="actions">
+    <button type="button" class="button-quiet" (click)="closed.emit()">Cancel</button>
+    <button type="button" class="button-primary save" [disabled]="isSaving()" (click)="save()">
+      {{ isEditing() ? 'Save category' : 'Add category' }}
+    </button>
+  </div>
+
+  @if (category(); as editing) {
+    <app-delete-category-button
+      [name]="editing.name"
+      [canDelete]="canDelete()"
+      [disabled]="isSaving()"
+      (confirmed)="delete()"
+    />
+  }
+</section>

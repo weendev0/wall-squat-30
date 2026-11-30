@@ -16,11 +16,14 @@ import {
   Clock,
   DeleteAttemptUseCase,
   DeleteCheckOffCategoryUseCase,
+  DeleteTimedCategoryUseCase,
   EditCheckOffCategoryUseCase,
+  EditTimedCategoryUseCase,
   ExportHistoryCsvUseCase,
   FileSharer,
   GetCheckOffCategoriesUseCase,
   GetCheckOffOverviewsUseCase,
+  GetOwnTimedCategoriesUseCase,
   GetSessionHistoryUseCase,
   GetTimedCategoriesUseCase,
   GetTimedOverviewsUseCase,
@@ -125,6 +128,7 @@ export function provideWallSquat(): EnvironmentProviders {
         new GetTimedOverviewsUseCase(
           inject(CHALLENGE_REPOSITORY),
           inject(ATTEMPT_REPOSITORY),
+          inject(TIMED_CATEGORY_REPOSITORY),
           inject(CLOCK),
         ),
     },
@@ -192,6 +196,30 @@ export function provideWallSquat(): EnvironmentProviders {
       provide: AddTimedCategoryUseCase,
       useFactory: () =>
         new AddTimedCategoryUseCase(inject(TIMED_CATEGORY_REPOSITORY), inject(ID_GENERATOR)),
+    },
+    {
+      provide: GetOwnTimedCategoriesUseCase,
+      useFactory: () =>
+        new GetOwnTimedCategoriesUseCase(
+          inject(TIMED_CATEGORY_REPOSITORY),
+          inject(CHALLENGE_REPOSITORY),
+        ),
+    },
+    {
+      provide: EditTimedCategoryUseCase,
+      useFactory: () =>
+        new EditTimedCategoryUseCase(
+          inject(TIMED_CATEGORY_REPOSITORY),
+          inject(CHALLENGE_REPOSITORY),
+        ),
+    },
+    {
+      provide: DeleteTimedCategoryUseCase,
+      useFactory: () =>
+        new DeleteTimedCategoryUseCase(
+          inject(TIMED_CATEGORY_REPOSITORY),
+          inject(CHALLENGE_REPOSITORY),
+        ),
     },
     {
       provide: StartCheckOffChallengeUseCase,

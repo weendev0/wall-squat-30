@@ -1,9 +1,14 @@
-import { createTimedCategory, isSameCategoryName, timedCategoryNames } from '../../domain';
+import {
+  createTimedCategory,
+  isSameCategoryName,
+  TimedCategoryFields,
+  timedCategoryNames,
+} from '../../domain';
 import { IdGenerator, TimedCategoryRepository } from '../ports';
 
 /**
- * BR-15: saves a category the user typed, so it is offered next time.
- * A name that already exists (ignoring case) is not saved twice; its existing
+ * BR-15, BR-33: saves a category the user typed, in the colour they picked, so it is offered
+ * next time. A name that already exists (ignoring case) is not saved twice; its existing
  * spelling is returned instead, so the screen can select it.
  */
 export class AddTimedCategoryUseCase {
@@ -12,8 +17,8 @@ export class AddTimedCategoryUseCase {
     private readonly ids: IdGenerator,
   ) {}
 
-  async execute(name: string): Promise<string> {
-    const category = createTimedCategory(this.ids.newId(), name);
+  async execute(fields: TimedCategoryFields): Promise<string> {
+    const category = createTimedCategory(this.ids.newId(), fields);
     const existing = timedCategoryNames(await this.categories.findAll()).find((known) =>
       isSameCategoryName(known, category.name),
     );

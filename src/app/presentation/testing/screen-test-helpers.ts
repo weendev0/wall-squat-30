@@ -40,6 +40,18 @@ export async function openScreen(url: string) {
      */
     button: (label: string) => findButton(harness.routeNativeElement, label),
     hasButton: (label: string) => findButtonOrNull(harness.routeNativeElement, label) !== null,
+    /** Types into the text field with this aria-label, then waits for the screen to update. */
+    type: async (label: string, text: string) => {
+      const field = harness.routeNativeElement?.querySelector<HTMLInputElement>(
+        `input[aria-label="${label}"]`,
+      );
+      if (!field) {
+        throw new Error(`No text field "${label}" on screen.`);
+      }
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+      await harness.fixture.whenStable();
+    },
     /** Clicks, then waits for everything the click started (saving, navigation, rendering). */
     click: async (label: string) => {
       findButton(harness.routeNativeElement, label).click();

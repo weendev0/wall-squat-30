@@ -3,6 +3,7 @@ import {
   MAX_DAILY_GOAL,
   MAX_UNIT_LENGTH,
 } from './challenge-rules.constants';
+import { assertCategoryTone, CategoryTone } from './category-tone';
 import { DomainError } from './domain-error';
 import { isSameCategoryName } from './timed-category';
 
@@ -16,10 +17,6 @@ export const BUILT_IN_CHECK_OFF_NAMES: Record<BuiltInCheckOffCategory, string> =
   course: 'Course',
   study: 'Study',
 };
-
-/** BR-21: the colours a category of your own can take. */
-export const CATEGORY_TONES = ['sky', 'lilac', 'rose', 'leaf', 'sun', 'mint'] as const;
-export type CategoryTone = (typeof CATEGORY_TONES)[number];
 
 /** BR-21: the icons a category of your own can take. */
 export const CATEGORY_ICONS = [
@@ -102,9 +99,7 @@ function validFields(fields: CustomCheckOffCategoryFields): CustomCheckOffCatego
       `A category needs a name of 1 to ${MAX_CHALLENGE_NAME_LENGTH} characters.`,
     );
   }
-  if (!CATEGORY_TONES.includes(fields.tone)) {
-    throw new DomainError('Pick one of the colours.');
-  }
+  assertCategoryTone(fields.tone);
   if (!(CATEGORY_ICONS as readonly string[]).includes(fields.icon)) {
     throw new DomainError('Pick one of the icons.');
   }

@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
-  AddTimedCategoryUseCase,
   CheckOffCategoryOption,
   GetCheckOffCategoriesUseCase,
   GetTimedCategoriesUseCase,
@@ -27,6 +26,7 @@ import {
   MAX_TARGET_SECONDS,
   MIN_TARGET_SECONDS,
   TargetIncrease,
+  TimedCategoryChoice,
 } from '../../../domain';
 import { CLOCK } from '../../../composition/provide-wall-squat';
 import {
@@ -34,20 +34,23 @@ import {
   CategoryLook,
   CHECK_OFF_CATEGORIES,
   customLook,
+  toneClassOf,
 } from '../../shared/challenge-category';
 import { DurationFields } from '../../shared/duration-fields';
 import { DurationPipe } from '../../shared/duration.pipe';
 import { shortDateLabel } from '../../shared/date-label';
 import { ChallengeStore } from '../../state/challenge-store';
 import { CheckOffStore } from '../../state/check-off-store';
-import { CategorySheet } from './category-sheet';
+import { CategorySheet } from '../../shared/categories/category-sheet';
+import { TimedCategorySheet } from '../../shared/categories/timed-category-sheet';
 import { TargetIncreaseFields } from './target-increase-fields';
 
 const STEP_SECONDS = 5;
 
-/** A timed category chip, such as Wall Squat or Plank. */
+/** A timed category chip, such as Wall Squat or Plank, in its colour (BR-33). */
 interface CategoryOption {
   readonly name: string;
+  readonly toneClass: string;
   /** BR-16: a category that is running cannot start a second challenge. */
   readonly isRunning: boolean;
 }
@@ -77,13 +80,20 @@ interface KindOption {
 /**
  * Screens 9 and 13: start a 30-day challenge today (BR-01, BR-13).
  * - Timed: pick a category and the daily target (BR-02, BR-15). One challenge per category
- *   runs at a time (BR-16); "+ Add category" saves a new one for next time.
+ *   runs at a time (BR-16); "+ Add category" opens a sheet to add one with its colour (BR-33).
  * - Daily check-off: pick a category and a name (BR-14). "+ Add category" opens a sheet to add
  *   one of your own, such as Water Drinking; a selected one of your own can be edited (BR-21, BR-24).
  */
 @Component({
   selector: 'app-new-challenge-page',
-  imports: [CategorySheet, DurationPipe, DurationFields, RouterLink, TargetIncreaseFields],
+  imports: [
+    CategorySheet,
+    DurationPipe,
+    DurationFields,
+    RouterLink,
+    TargetIncreaseFields,
+    TimedCategorySheet,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-challenge-page.html',
   styleUrl: './new-challenge-page.scss',
@@ -93,7 +103,6 @@ export class NewChallengePage implements OnInit {
   private readonly checkOffStore = inject(CheckOffStore);
   private readonly router = inject(Router);
   private readonly getTimedCategories = inject(GetTimedCategoriesUseCase);
-  private readonly addTimedCategory = inject(AddTimedCategoryUseCase);
   private readonly getCheckOffCategories = inject(GetCheckOffCategoriesUseCase);
   private readonly pendingTasks = inject(PendingTasks);
 
@@ -109,7 +118,7 @@ export class NewChallengePage implements OnInit {
   private readonly runningNames = this.challengeStore
     .active()
     .map((overview) => overview.challenge.name);
-  private readonly categoryNames = signal<readonly string[]>([]);
+  private readonly categoryChoices = signal<readonly TimedCategoryChoice[]>([]);
 
   protected readonly kind = signal<ChallengeKind>('timed');
   protected readonly targetSeconds = signal(DEFAULT_TARGET_SECONDS);
@@ -118,15 +127,15 @@ export class NewChallengePage implements OnInit {
 
   /** BR-15: Wall Squat first, then the categories the user added. */
   protected readonly timedCategories = computed<CategoryOption[]>(() =>
-    this.categoryNames().map((name) => ({
+    this.categoryChoices().map(({ name, tone }) => ({
       name,
+      toneClass: toneClassOf(tone),
       isRunning: this.runningNames.some((running) => isSameCategoryName(running, name)),
     })),
   );
   /** The chosen timed category, or null when every category is running. */
   protected readonly timedCategory = signal<string | null>(null);
   protected readonly isAddingCategory = signal(false);
-  protected readonly newCategoryName = signal('');
 
   /** BR-21: the user's own check-off categories, after the built-in ones. */
   private readonly customCategories = signal<readonly CheckOffCategoryOption[]>([]);
@@ -159,7 +168,8 @@ export class NewChallengePage implements OnInit {
   /** The Start button takes the colour of what is being started. */
   protected readonly startTone = computed(() => {
     if (this.kind() === 'timed') {
-      return builtInLook('exercise').toneClass;
+      const picked = this.timedCategories().find(({ name }) => name === this.timedCategory());
+      return picked?.toneClass ?? builtInLook('exercise').toneClass;
     }
     const custom = this.pickedCustom();
     return custom
@@ -186,7 +196,7 @@ export class NewChallengePage implements OnInit {
   async ngOnInit(): Promise<void> {
     // PendingTasks tells Angular the screen is still loading (tests wait for it).
     await this.pendingTasks.run(async () => {
-      this.categoryNames.set(await this.getTimedCategories.execute());
+      this.categoryChoices.set(await this.getTimedCategories.execute());
       const firstFree = this.timedCategories().find((option) => !option.isRunning);
       this.timedCategory.set(firstFree?.name ?? null);
       await this.reloadCheckOffCategories();
@@ -256,25 +266,17 @@ export class NewChallengePage implements OnInit {
     }
   }
 
-  /** BR-15: saves the typed category and selects it. */
-  protected async addCategory(): Promise<void> {
+  /** BR-15, BR-33: a category added on the sheet is selected straight away. */
+  protected async onTimedCategoryAdded(name: string): Promise<void> {
+    this.isAddingCategory.set(false);
     this.errorMessage.set('');
-    try {
-      const name = await this.addTimedCategory.execute(this.newCategoryName());
-      this.categoryNames.set(await this.getTimedCategories.execute());
-      this.isAddingCategory.set(false);
-      this.newCategoryName.set('');
-      const added = this.timedCategories().find((option) => option.name === name);
-      if (added?.isRunning) {
-        this.timedCategory.set(null);
-        this.errorMessage.set(`${name} is already running. Pick another category.`);
-      } else {
-        this.timedCategory.set(name);
-      }
-    } catch (error) {
-      this.errorMessage.set(
-        error instanceof DomainError ? error.message : 'Could not add. Try again.',
-      );
+    this.categoryChoices.set(await this.getTimedCategories.execute());
+    const added = this.timedCategories().find((option) => option.name === name);
+    if (added?.isRunning) {
+      this.timedCategory.set(null);
+      this.errorMessage.set(`${name} is already running. Pick another category.`);
+    } else {
+      this.timedCategory.set(name);
     }
   }
 

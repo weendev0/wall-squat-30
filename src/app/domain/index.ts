@@ -1,5 +1,6 @@
 // The domain layer: pure business rules, no Angular and no browser APIs.
 export * from './attempt';
+export * from './category-tone';
 export * from './challenge';
 export * from './challenge-progress';
 export * from './challenge-rules.constants';
