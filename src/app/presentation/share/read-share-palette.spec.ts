@@ -1,6 +1,6 @@
 import { FALLBACK_SHARE_PALETTE, readSharePalette } from './read-share-palette';
 
-/** BR-28: the share picture takes the colours of the look that is on. */
+/** BR-31: the share picture takes the colours of the look that is on. */
 describe('readSharePalette', () => {
   afterEach(() => document.head.querySelector('#palette-test')?.remove());
 

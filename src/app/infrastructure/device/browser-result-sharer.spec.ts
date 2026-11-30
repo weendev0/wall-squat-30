@@ -14,7 +14,7 @@ function browserWith(navigator: ResultSharerBrowser['navigator']) {
   return { sharer: new BrowserResultSharer(browser), opened };
 }
 
-/** BR-28: sending a result to WhatsApp. */
+/** BR-31: sending a result to WhatsApp. */
 describe('BrowserResultSharer', () => {
   it('opens the share sheet with the picture and its caption', async () => {
     const shared: ShareData[] = [];

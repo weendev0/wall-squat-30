@@ -19,7 +19,7 @@ export function whatsAppLink(text: string): string {
 }
 
 /**
- * BR-28: shares the picture with the Web Share API (the iOS share sheet, where WhatsApp is).
+ * BR-31: shares the picture with the Web Share API (the iOS share sheet, where WhatsApp is).
  * When the phone cannot share a picture, it opens WhatsApp with the text message instead.
  */
 export class BrowserResultSharer implements ResultSharer {

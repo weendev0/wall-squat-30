@@ -8,8 +8,15 @@ import {
 import { CheckOffOverview } from '../use-cases/get-check-off-overviews.use-case';
 import { TimedOverview } from '../use-cases/get-timed-overviews.use-case';
 
+/** What any challenge overview has, timed or check-off: enough for a progress card. */
+interface OverviewOfDays {
+  readonly challenge: { readonly name: string };
+  readonly days: readonly DayResult[];
+  readonly progress: { readonly daysComplete: number; readonly currentStreak: number };
+}
+
 /**
- * BR-28: what goes on a share picture and in its WhatsApp caption.
+ * BR-31: what goes on a share picture and in its WhatsApp caption.
  * The cards hold plain words and numbers only, so the same card can be drawn
  * in the cute or the dark look, and tested without a browser.
  */
@@ -39,16 +46,21 @@ interface ShareCardBase {
   readonly days: readonly ShareDayMark[];
 }
 
-/** Card B: one day of a check-off challenge is done. */
-export interface CheckInShareCard extends ShareCardBase {
-  readonly kind: 'check-in';
+/**
+ * A card about one day, shareable at any time:
+ * - a done check-off day: "Done ✓" or "8 of 8 glasses" (card B)
+ * - a done timed day: today's best time, such as "1:24"
+ * - a day not done yet: the progress so far, such as "7 of 30 days"
+ */
+export interface DayShareCard extends ShareCardBase {
+  readonly kind: 'day';
   readonly dayNumber: number;
-  /** The big text: "Done", or the count such as "8". */
+  /** The big text: "Done", a count such as "8", a time such as "1:24", or days done. */
   readonly headline: string;
-  /** Next to the big text: "✓", or "of 8 glasses". */
+  /** Next to the big text: "✓", "of 8 glasses", "target 1:00" or "of 30 days". */
   readonly headlineSuffix: string;
-  /** What a counted day reached, such as "8 of 8 glasses". Empty for Just Done. */
-  readonly amount: string;
+  /** The result in words for the caption, such as "done ✅" or "7 of 30 days done so far". */
+  readonly summary: string;
   /** The day's note. Only shown when the user switches it on, because notes can be personal. */
   readonly note: string;
   readonly currentStreak: number;
@@ -66,34 +78,79 @@ export interface CompletionShareCard extends ShareCardBase {
   readonly highlight: string;
 }
 
-export type ShareCard = CheckInShareCard | CompletionShareCard;
+export type ShareCard = DayShareCard | CompletionShareCard;
 
-/** Card B for `dayNumber` of a check-off challenge (BR-28). */
+/** Card B for a done day of a check-off challenge (BR-31). */
 export function checkInShareCard(
   overview: CheckOffOverview,
   dayNumber: number,
   category: ShareCategory,
-): CheckInShareCard {
+): DayShareCard {
   const { challenge } = overview;
   const checkIn = overview.checkIns.find((each) => each.dayNumber === dayNumber);
   const count = checkIn?.count ?? 0;
   const isCounted = isCountedGoal(challenge.dailyGoal);
+  const amount = `${count} of ${challenge.dailyGoal} ${challenge.unit}`;
 
   return {
-    kind: 'check-in',
-    challengeName: challenge.name,
+    ...dayBase(overview, dayNumber, category),
+    headline: isCounted ? String(count) : 'Done',
+    headlineSuffix: isCounted ? `of ${challenge.dailyGoal} ${challenge.unit}` : '✓',
+    summary: isCounted ? `${amount} ✅` : 'done ✅',
+    note: checkIn?.note ?? '',
+  };
+}
+
+/** A done day of a timed challenge: the best time of the day against its target (BR-31). */
+export function timedDayShareCard(
+  overview: TimedOverview,
+  dayNumber: number,
+  category: ShareCategory,
+): DayShareCard {
+  const day = overview.days[dayNumber - 1];
+  const best = formatDuration(day.bestSeconds ?? 0);
+  const target = formatDuration(day.targetSeconds ?? overview.challenge.targetSeconds);
+
+  return {
+    ...dayBase(overview, dayNumber, category),
+    headline: best,
+    headlineSuffix: `target ${target}`,
+    summary: `${best} (target ${target}) ✅`,
+    note: '',
+  };
+}
+
+/**
+ * BR-31: a day not done yet can still be shared: it shows the days done so far,
+ * the streak and the 30 dots. Works for every kind of challenge.
+ */
+export function progressShareCard(
+  overview: OverviewOfDays,
+  dayNumber: number,
+  category: ShareCategory,
+): DayShareCard {
+  const done = overview.progress.daysComplete;
+  return {
+    ...dayBase(overview, dayNumber, category),
+    headline: String(done),
+    headlineSuffix: `of ${CHALLENGE_LENGTH_DAYS} days`,
+    summary: `${done} of ${CHALLENGE_LENGTH_DAYS} days done so far`,
+    note: '',
+  };
+}
+
+function dayBase(overview: OverviewOfDays, dayNumber: number, category: ShareCategory) {
+  return {
+    kind: 'day' as const,
+    challengeName: overview.challenge.name,
     category,
     days: overview.days.map(toDayMark),
     dayNumber,
-    headline: isCounted ? String(count) : 'Done',
-    headlineSuffix: isCounted ? `of ${challenge.dailyGoal} ${challenge.unit}` : '✓',
-    amount: isCounted ? `${count} of ${challenge.dailyGoal} ${challenge.unit}` : '',
-    note: checkIn?.note ?? '',
     currentStreak: overview.progress.currentStreak,
   };
 }
 
-/** Card E for a finished timed challenge, such as Wall Squat (BR-28). */
+/** Card E for a finished timed challenge, such as Wall Squat (BR-31). */
 export function timedCompletionShareCard(
   overview: TimedOverview,
   category: ShareCategory,
@@ -114,7 +171,7 @@ export function timedCompletionShareCard(
   };
 }
 
-/** Card E for a finished check-off challenge, such as Reading or Water Drinking (BR-28). */
+/** Card E for a finished check-off challenge, such as Reading or Water Drinking (BR-31). */
 export function checkOffCompletionShareCard(
   overview: CheckOffOverview,
   category: ShareCategory,
@@ -150,9 +207,8 @@ export function shareCaption(card: ShareCard, includeNote = false): string {
       .join(' ');
   }
 
-  const result = card.amount ? `${card.amount} ✅` : 'done ✅';
   const streak = card.currentStreak >= 2 ? ` 🔥 ${card.currentStreak}-day streak` : '';
-  const caption = `Day ${card.dayNumber} of my ${challengeTitle(card)}: ${result}${streak}`;
+  const caption = `Day ${card.dayNumber} of my ${challengeTitle(card)}: ${card.summary}${streak}`;
   return includeNote && card.note ? `${caption}\n“${card.note}”` : caption;
 }
 
@@ -161,7 +217,7 @@ export function shareCaption(card: ShareCard, includeNote = false): string {
  * the caption, a row of ✅ and ⬜ for the days so far, and the app's name.
  */
 export function shareText(card: ShareCard, includeNote = false): string {
-  const daysSoFar = card.kind === 'check-in' ? card.days.slice(0, card.dayNumber) : card.days;
+  const daysSoFar = card.kind === 'day' ? card.days.slice(0, card.dayNumber) : card.days;
   const strip = daysSoFar.map((mark) => (mark === 'done' ? '✅' : '⬜')).join('');
   return `${shareCaption(card, includeNote)}\n${strip}\n\n${SHARE_APP_NAME}`;
 }
@@ -172,7 +228,7 @@ export function shareFileName(card: ShareCard): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
-  const ending = card.kind === 'check-in' ? `day-${card.dayNumber}` : 'completed';
+  const ending = card.kind === 'day' ? `day-${card.dayNumber}` : 'completed';
   return ['30-days', slug, ending].filter((part) => part !== '').join('-') + '.png';
 }
 

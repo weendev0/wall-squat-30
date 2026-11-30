@@ -9,7 +9,7 @@ export interface ShareImage {
 }
 
 export interface ShareImageOptions {
-  /** BR-28: the day's note is only drawn when the user switches it on. */
+  /** BR-31: the day's note is only drawn when the user switches it on. */
   readonly includeNote: boolean;
 }
 

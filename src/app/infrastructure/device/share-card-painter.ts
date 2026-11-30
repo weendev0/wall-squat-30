@@ -1,5 +1,5 @@
 import {
-  CheckInShareCard,
+  DayShareCard,
   CompletionShareCard,
   SHARE_APP_NAME,
   ShareCard,
@@ -43,7 +43,7 @@ export type ShareCanvas = Pick<
 >;
 
 /**
- * BR-28: draws a share card (see the share design) onto a 1080 × 1350 canvas.
+ * BR-31: draws a share card (see the share design) onto a 1080 × 1350 canvas.
  * Layout from top to bottom: colour band, category pill and day, challenge name,
  * the result (big "Done" or the 30-day ring), the 30-day dots, then the app's name.
  */
@@ -55,9 +55,9 @@ export function paintShareCard(
 ): void {
   const painter = new Painter(canvas, palette);
   painter.background();
-  painter.header(card, card.kind === 'check-in' ? dayLabel(card) : card.dateRange);
-  if (card.kind === 'check-in') {
-    painter.checkInResult(card, options.includeNote);
+  painter.header(card, card.kind === 'day' ? dayLabel(card) : card.dateRange);
+  if (card.kind === 'day') {
+    painter.dayResult(card, options.includeNote);
     painter.dayDots(card.days, card.dayNumber, 1000);
     painter.footer(card.currentStreak >= 1 ? `🔥 ${card.currentStreak}-day streak` : '');
   } else {
@@ -66,7 +66,7 @@ export function paintShareCard(
   }
 }
 
-function dayLabel(card: CheckInShareCard): string {
+function dayLabel(card: DayShareCard): string {
   return `Day ${card.dayNumber} / ${CHALLENGE_LENGTH_DAYS}`;
 }
 
@@ -107,16 +107,24 @@ class Painter {
   }
 
   /** "Done ✓" or "8 of 8 glasses" in big type, with the note below when switched on. */
-  checkInResult(card: CheckInShareCard, includeNote: boolean): void {
+  dayResult(card: DayShareCard, includeNote: boolean): void {
     const baseline = includeNote && card.note ? 700 : 800;
-    this.setFont(800, 280);
-    this.text(card.headline, MARGIN - 8, baseline, { baseline: 'alphabetic' });
-    const headlineWidth = this.canvas.measureText(card.headline).width;
 
     // A tick next to "Done" is drawn big in the tone; words like "of 8 glasses" stay small.
     const isMark = card.headlineSuffix.length <= 2;
-    this.setFont(800, isMark ? 160 : 64);
-    this.text(card.headlineSuffix, MARGIN + headlineWidth + 20, baseline, {
+    const suffixSize = isMark ? 160 : 64;
+    this.setFont(800, suffixSize);
+    const suffixWidth = this.canvas.measureText(card.headlineSuffix).width;
+
+    // The big text shrinks when it and its suffix would not fit side by side, like "1:24".
+    const gap = 20;
+    this.setFont(800, 280);
+    this.setFont(800, this.fittingSize(card.headline, CONTENT_WIDTH - suffixWidth - gap, 280, 160));
+    this.text(card.headline, MARGIN - 8, baseline, { baseline: 'alphabetic' });
+    const headlineWidth = this.canvas.measureText(card.headline).width;
+
+    this.setFont(800, suffixSize);
+    this.text(card.headlineSuffix, MARGIN + headlineWidth + gap, baseline, {
       color: isMark ? this.palette.tone : this.palette.textMuted,
       baseline: 'alphabetic',
     });

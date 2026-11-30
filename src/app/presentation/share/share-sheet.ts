@@ -28,7 +28,7 @@ const OUTCOME_MESSAGES: Record<ResultShareOutcome, string> = {
 };
 
 /**
- * BR-28: the bottom sheet that previews a share picture and sends it.
+ * BR-31: the bottom sheet that previews a share picture and sends it.
  * - The picture is drawn as soon as the sheet opens, so Share can open the iPhone share
  *   sheet straight from the tap (iOS refuses a share that waits too long after a tap).
  * - The day's note is left off unless the user switches it on, because notes can be personal.
@@ -56,7 +56,7 @@ export class ShareSheet {
   /** Only a check-in with a note offers the switch. */
   protected readonly hasNote = computed(() => {
     const card = this.card();
-    return card.kind === 'check-in' && card.note !== '';
+    return card.kind === 'day' && card.note !== '';
   });
   protected readonly caption = computed(() => shareCaption(this.card(), this.includeNote()));
 
