@@ -1,9 +1,4 @@
-import {
-  CheckInShareCard,
-  CompletionShareCard,
-  ShareDayMark,
-  SharePalette,
-} from '../../application';
+import { DayShareCard, CompletionShareCard, ShareDayMark, SharePalette } from '../../application';
 import {
   paintShareCard,
   ShareCanvas,
@@ -27,15 +22,15 @@ const DAYS: ShareDayMark[] = Array.from({ length: 30 }, (_, index) =>
   index < 8 ? 'done' : 'open',
 );
 
-const WATER_DAY: CheckInShareCard = {
-  kind: 'check-in',
+const WATER_DAY: DayShareCard = {
+  kind: 'day',
   challengeName: 'Drink more water',
   category: { label: 'Water Drinking', icon: '💧' },
   days: DAYS,
   dayNumber: 8,
   headline: '8',
   headlineSuffix: 'of 8 glasses',
-  amount: '8 of 8 glasses',
+  summary: '8 of 8 glasses ✅',
   note: 'Kept a bottle on my desk',
   currentStreak: 5,
 };
@@ -99,7 +94,7 @@ class RecordingCanvas implements ShareCanvas {
   }
 }
 
-/** BR-28: the share picture. */
+/** BR-31: the share picture. */
 describe('paintShareCard', () => {
   it('fills the whole 1080 × 1350 picture with the look’s background first', () => {
     const canvas = new RecordingCanvas();
@@ -158,6 +153,18 @@ describe('paintShareCard', () => {
     const noteLines = canvas.texts.filter((each) => each.text.includes('word'));
     expect(noteLines).toHaveLength(2);
     expect(noteLines[1].text.endsWith('…')).toBe(true);
+  });
+
+  it('makes a big time smaller so it fits beside its target', () => {
+    const canvas = new RecordingCanvas();
+    const timed = { ...WATER_DAY, headline: '12:34', headlineSuffix: 'target 10:00' };
+
+    paintShareCard(canvas, timed, PALETTE, { includeNote: false });
+
+    const headlineSize = Number(/(\d+)px/.exec(canvas.textOf('12:34')!.font)![1]);
+    const suffixWidth = 'target 10:00'.length * 64 * 0.5;
+    expect(headlineSize).toBeLessThan(280);
+    expect(5 * headlineSize * 0.5 + 20 + suffixWidth).toBeLessThanOrEqual(912);
   });
 
   it('makes a long challenge name smaller so it fits', () => {

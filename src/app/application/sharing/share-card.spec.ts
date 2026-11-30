@@ -1,6 +1,8 @@
 import { createTestApp } from '../testing/test-app';
 import {
   checkInShareCard,
+  progressShareCard,
+  timedDayShareCard,
   checkOffCompletionShareCard,
   shareCaption,
   shareFileName,
@@ -12,7 +14,7 @@ const READING = { label: 'Reading', icon: '' };
 const WATER = { label: 'Water Drinking', icon: '💧' };
 const EXERCISE = { label: 'Exercise', icon: '' };
 
-/** BR-28: what a share picture shows and what its message says. */
+/** BR-31: what a share picture shows and what its message says. */
 describe('Share cards', () => {
   describe('daily check-in (card B)', () => {
     async function readingOnDay3() {
@@ -34,13 +36,13 @@ describe('Share cards', () => {
       const card = checkInShareCard(await readingOnDay3(), 3, READING);
 
       expect(card).toMatchObject({
-        kind: 'check-in',
+        kind: 'day',
         challengeName: 'Atomic Habits',
         category: READING,
         dayNumber: 3,
         headline: 'Done',
         headlineSuffix: '✓',
-        amount: '',
+        summary: 'done ✅',
         note: 'Make it obvious',
         currentStreak: 3,
       });
@@ -96,12 +98,78 @@ describe('Share cards', () => {
       expect(card).toMatchObject({
         headline: '8',
         headlineSuffix: 'of 8 glasses',
-        amount: '8 of 8 glasses',
+        summary: '8 of 8 glasses ✅',
       });
       expect(shareCaption(card)).toBe(
         'Day 1 of my 30-day Drink more water challenge: 8 of 8 glasses ✅',
       );
       expect(shareFileName(card)).toBe('30-days-drink-more-water-day-1.png');
+    });
+  });
+
+  describe('any day, even before it is done', () => {
+    it("shows a timed day's best time against that day's target", async () => {
+      const app = createTestApp('2026-11-01');
+      const squat = await app.startChallenge.execute(60);
+      await app.recordAttempt.execute({
+        challengeId: squat.id,
+        durationSeconds: 70,
+        source: 'timer',
+      });
+      app.clock.currentDate = '2026-11-02';
+      await app.recordAttempt.execute({
+        challengeId: squat.id,
+        durationSeconds: 84,
+        source: 'timer',
+      });
+      const [overview] = await app.getTimedOverviews.execute();
+
+      const card = timedDayShareCard(overview, 2, EXERCISE);
+
+      expect(card).toMatchObject({
+        kind: 'day',
+        dayNumber: 2,
+        headline: '1:24',
+        headlineSuffix: 'target 1:00',
+        note: '',
+        currentStreak: 2,
+      });
+      expect(shareCaption(card)).toBe(
+        'Day 2 of my 30-day Wall Squat challenge: 1:24 (target 1:00) ✅ 🔥 2-day streak',
+      );
+    });
+
+    it('shows the days done so far when today is not done yet', async () => {
+      const app = createTestApp('2026-11-23');
+      const reading = await app.startCheckOffChallenge.execute({
+        name: 'Book',
+        category: 'reading',
+      });
+      await app.checkIn.execute({ challengeId: reading.id });
+      app.clock.currentDate = '2026-11-24';
+      await app.checkIn.execute({ challengeId: reading.id });
+      app.clock.currentDate = '2026-11-25'; // day 3, nothing yet
+      const [overview] = await app.getCheckOffOverviews.execute();
+
+      const card = progressShareCard(overview, 3, READING);
+
+      expect(card).toMatchObject({ headline: '2', headlineSuffix: 'of 30 days', currentStreak: 2 });
+      expect(shareCaption(card)).toBe(
+        'Day 3 of my 30-day Book challenge: 2 of 30 days done so far 🔥 2-day streak',
+      );
+      expect(shareText(card)).toContain('✅✅⬜');
+    });
+
+    it('works for a timed challenge with nothing recorded yet', async () => {
+      const app = createTestApp('2026-11-01');
+      await app.startChallenge.execute(60, 'Plank');
+      const [overview] = await app.getTimedOverviews.execute();
+
+      const card = progressShareCard(overview, 1, EXERCISE);
+
+      expect(shareCaption(card)).toBe(
+        'Day 1 of my 30-day Plank challenge: 0 of 30 days done so far',
+      );
     });
   });
 

@@ -8,7 +8,7 @@ import {
 import { paintShareCard, SHARE_IMAGE_HEIGHT, SHARE_IMAGE_WIDTH } from './share-card-painter';
 
 /**
- * BR-28: draws a share card on an off-screen canvas, right on the phone.
+ * BR-31: draws a share card on an off-screen canvas, right on the phone.
  * Nothing is uploaded: the picture only leaves the phone when the user shares it.
  */
 export class CanvasShareImageRenderer implements ShareImageRenderer {

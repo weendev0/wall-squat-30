@@ -4,7 +4,7 @@ import { CheckOffChallenge } from '../../domain';
 import { createChallengeHistory } from '../testing/challenge-history';
 import { openScreen, setUpApp } from '../testing/screen-test-helpers';
 
-/** BR-28: sharing a result to WhatsApp from Today, Check-in and Celebration. */
+/** BR-31: sharing a result to WhatsApp from Today, Check-in and Celebration. */
 describe('Share sheet', () => {
   let fakes: ReturnType<typeof setUpApp>;
   let reading: CheckOffChallenge;
@@ -25,17 +25,43 @@ describe('Share sheet', () => {
     return screen.harness.routeNativeElement!.querySelector<HTMLInputElement>('.note-switch input');
   }
 
-  it('is not offered on a Today card before the day is done', async () => {
+  it('is on every Today card, and shares the progress before the day is done', async () => {
     const screen = await openScreen('/today');
 
-    expect(screen.hasButton('Share Atomic Habits')).toBe(false);
+    await screen.click('Share Atomic Habits');
+
+    expect(fakes.shareImages.rendered[0].card).toMatchObject({
+      kind: 'day',
+      headline: '0',
+      headlineSuffix: 'of 30 days',
+    });
+    await screen.click('Share…');
+    expect(fakes.resultSharer.sharedPosts[0].caption).toBe(
+      'Day 1 of my 30-day Atomic Habits challenge: 0 of 30 days done so far',
+    );
   });
 
-  it('is offered on a Today card once the day is done', async () => {
-    await markTodayDone();
+  it("shares a timed card's best time today once the target is reached", async () => {
+    const squat = await createChallengeHistory(fakes, [{ dayNumber: 3, durationSeconds: 75 }], 3);
     const screen = await openScreen('/today');
 
-    expect(screen.hasButton('Share Atomic Habits')).toBe(true);
+    await screen.click(`Share ${squat.name}`);
+
+    expect(fakes.shareImages.rendered[0].card).toMatchObject({
+      kind: 'day',
+      challengeName: 'Wall Squat',
+      headline: '1:15',
+      headlineSuffix: 'target 1:00',
+    });
+  });
+
+  it('shares the progress of a timed card before the target is reached', async () => {
+    await createChallengeHistory(fakes, [{ dayNumber: 1, durationSeconds: 70 }], 2);
+    const screen = await openScreen('/today');
+
+    await screen.click('Share Wall Squat');
+
+    expect(fakes.shareImages.rendered[0].card).toMatchObject({ headline: '1', dayNumber: 2 });
   });
 
   it("draws today's check-in in the current look, without the note", async () => {
@@ -46,7 +72,7 @@ describe('Share sheet', () => {
 
     expect(screen.text()).toContain('Share your result');
     const [drawn] = fakes.shareImages.rendered;
-    expect(drawn.card).toMatchObject({ kind: 'check-in', dayNumber: 1, headline: 'Done' });
+    expect(drawn.card).toMatchObject({ kind: 'day', dayNumber: 1, headline: 'Done' });
     expect(drawn.options).toEqual({ includeNote: false });
     expect(screen.harness.routeNativeElement!.querySelector('.preview img')).not.toBeNull();
   });
@@ -134,7 +160,7 @@ describe('Share sheet', () => {
     const done = await openScreen(`/check-in/${reading.id}`);
     await done.click('Share');
 
-    expect(fakes.shareImages.rendered[0].card).toMatchObject({ kind: 'check-in', dayNumber: 1 });
+    expect(fakes.shareImages.rendered[0].card).toMatchObject({ kind: 'day', dayNumber: 1 });
   });
 
   it('shares the whole 30 days from the Celebration screen', async () => {

@@ -5,7 +5,11 @@ import { CheckIn, DayResult, formatDuration, isCountedGoal } from '../../../doma
 import { CLOCK, SOUND_PLAYER } from '../../../composition/provide-wall-squat';
 import { ShareIcon } from '../../share/share-icon';
 import { ShareSheet } from '../../share/share-sheet';
-import { checkInShareTarget, ShareTarget } from '../../share/share-target';
+import {
+  checkOffTodayShareTarget,
+  ShareTarget,
+  timedTodayShareTarget,
+} from '../../share/share-target';
 import { ChallengeCard } from '../../shared/challenge-card';
 import { CategoryLook, challengeLook } from '../../shared/challenge-category';
 import { shortDateLabel } from '../../shared/date-label';
@@ -46,7 +50,7 @@ interface Counter {
 /**
  * Screens 1 and 12: every running challenge, each on its own card (BR-13, BR-16).
  * A timed card starts its timer; a check-off card opens Check-in.
- * BR-28: a check-off card that is done today can be shared.
+ * BR-31: every card can be shared at any time: today's result once done, else the progress.
  */
 
 @Component({
@@ -137,8 +141,12 @@ export class TodayPage {
     await this.checkOffStore.checkIn({ challengeId: card.overview.challenge.id, count });
   }
 
-  protected openShare(card: CheckOffCard): void {
-    this.shareTarget.set(checkInShareTarget(card.overview, card.dayNumber));
+  protected shareTimed(card: TimedCard): void {
+    this.shareTarget.set(timedTodayShareTarget(card.overview, card.today.dayNumber));
+  }
+
+  protected shareCheckOff(card: CheckOffCard): void {
+    this.shareTarget.set(checkOffTodayShareTarget(card.overview, card.dayNumber));
   }
 
   protected closeShare(): void {

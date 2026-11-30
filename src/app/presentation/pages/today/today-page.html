@@ -47,6 +47,17 @@
         >
           START
         </button>
+        <div card-extra class="share-row">
+          <button
+            type="button"
+            class="share-button"
+            [attr.aria-label]="'Share ' + card.overview.challenge.name"
+            (click)="shareTimed(card)"
+          >
+            <app-share-icon />
+            Share
+          </button>
+        </div>
       </app-challenge-card>
     }
 
@@ -96,19 +107,17 @@
             >
           </div>
         }
-        @if (card.isDoneToday) {
-          <div card-extra class="share-row">
-            <button
-              type="button"
-              class="share-button"
-              [attr.aria-label]="'Share ' + card.overview.challenge.name"
-              (click)="openShare(card)"
-            >
-              <app-share-icon />
-              Share
-            </button>
-          </div>
-        }
+        <div card-extra class="share-row">
+          <button
+            type="button"
+            class="share-button"
+            [attr.aria-label]="'Share ' + card.overview.challenge.name"
+            (click)="shareCheckOff(card)"
+          >
+            <app-share-icon />
+            Share
+          </button>
+        </div>
       </app-challenge-card>
     }
   </section>

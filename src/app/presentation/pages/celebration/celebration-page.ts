@@ -27,7 +27,7 @@ const CONFETTI_COUNT = 24;
 
 /**
  * Screen 11: shown once after day 30, with the final numbers of the challenge:
- * timed (BR-10) or Reading, Course or Study (BR-18). BR-28: the result can be shared.
+ * timed (BR-10) or Reading, Course or Study (BR-18). BR-31: the result can be shared.
  */
 @Component({
   selector: 'app-celebration-page',

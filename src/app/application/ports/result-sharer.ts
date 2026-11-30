@@ -12,7 +12,7 @@ export interface SharePost {
 }
 
 /**
- * BR-28: sends a result to WhatsApp or any other app.
+ * BR-31: sends a result to WhatsApp or any other app.
  * On the iPhone it opens the share sheet with the picture; where pictures cannot be
  * shared it opens WhatsApp with the text message. Call share() straight from a tap:
  * iOS refuses to share otherwise.

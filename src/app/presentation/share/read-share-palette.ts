@@ -27,7 +27,7 @@ const CSS_VARIABLES: Record<keyof SharePalette, string> = {
 };
 
 /**
- * BR-28: the colours of the look that is on (cute or dark) for one category,
+ * BR-31: the colours of the look that is on (cute or dark) for one category,
  * read from styles.scss, so a share picture always matches the app.
  * `toneClass` is the category's class, such as "tone-reading".
  */
