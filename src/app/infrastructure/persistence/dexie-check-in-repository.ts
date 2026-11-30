@@ -30,6 +30,10 @@ export class DexieCheckInRepository implements CheckInRepository {
     await this.database.checkIns.delete(id);
   }
 
+  async deleteByChallenge(challengeId: string): Promise<void> {
+    await this.database.checkIns.where('challengeId').equals(challengeId).delete();
+  }
+
   async deleteAll(): Promise<void> {
     await this.database.checkIns.clear();
   }

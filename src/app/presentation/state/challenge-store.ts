@@ -7,6 +7,7 @@ import {
   RecordAttemptResult,
   RecordAttemptUseCase,
   ResetHistoryUseCase,
+  DeleteChallengeUseCase,
   RestartChallengeUseCase,
   StartChallengeUseCase,
   TimedOverview,
@@ -41,6 +42,7 @@ export class ChallengeStore {
   private readonly deleteAttemptUseCase = inject(DeleteAttemptUseCase);
   private readonly resetHistoryUseCase = inject(ResetHistoryUseCase);
   private readonly restartUseCase = inject(RestartChallengeUseCase);
+  private readonly deleteUseCase = inject(DeleteChallengeUseCase);
   private readonly markCelebrationShownUseCase = inject(MarkCelebrationShownUseCase);
   private readonly badgeNotices = inject(BadgeNoticeStore);
 
@@ -118,6 +120,13 @@ export class ChallengeStore {
     this.savedNoticeState.set(null);
     await this.load();
     return newRun.id;
+  }
+
+  /** BR-32: removes the challenge and everything recorded in it. */
+  async delete(challengeId: string): Promise<void> {
+    await this.deleteUseCase.execute(challengeId);
+    this.savedNoticeState.set(null);
+    await this.load();
   }
 
   /** BR-11: deletes every challenge, attempt and saved category. */

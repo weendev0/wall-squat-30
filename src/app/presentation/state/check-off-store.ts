@@ -5,6 +5,7 @@ import {
   CheckOffOverview,
   GetCheckOffOverviewsUseCase,
   MarkCelebrationShownUseCase,
+  DeleteChallengeUseCase,
   RestartChallengeUseCase,
   StartCheckOffChallengeInput,
   StartCheckOffChallengeUseCase,
@@ -25,6 +26,7 @@ export class CheckOffStore {
   private readonly undoUseCase = inject(UndoCheckInUseCase);
   private readonly markCelebrationShownUseCase = inject(MarkCelebrationShownUseCase);
   private readonly restartUseCase = inject(RestartChallengeUseCase);
+  private readonly deleteUseCase = inject(DeleteChallengeUseCase);
   private readonly badgeNotices = inject(BadgeNoticeStore);
 
   private readonly overviewsState = signal<readonly CheckOffOverview[]>([]);
@@ -83,6 +85,12 @@ export class CheckOffStore {
     const newRun = await this.restartUseCase.execute(challengeId);
     await this.load();
     return newRun.id;
+  }
+
+  /** BR-32: removes the challenge and everything recorded in it. */
+  async delete(challengeId: string): Promise<void> {
+    await this.deleteUseCase.execute(challengeId);
+    await this.load();
   }
 
   async markCelebrationShown(challengeId: string): Promise<void> {

@@ -29,39 +29,49 @@
 
   <section class="cards" aria-label="Your challenges">
     @for (card of timedCards(); track card.overview.challenge.id) {
-      <app-challenge-card
-        [look]="card.look"
-        [name]="card.overview.challenge.name"
-        [dayNumber]="card.today.dayNumber"
-        [detail]="card.detail"
-        [days]="card.overview.days"
-        [streak]="card.overview.progress.currentStreak"
-        [daysComplete]="card.overview.progress.daysComplete"
-        (click)="toggleShare(card.overview.challenge.id, $event)"
+      <app-swipe-reveal
+        [class]="card.look.toneClass"
+        [open]="shareOpenFor() === card.overview.challenge.id"
+        (openChange)="setShareOpen(card.overview.challenge.id, $event)"
       >
-        <button
-          type="button"
-          class="card-action"
-          [class.is-done]="card.today.status === 'complete'"
-          [attr.aria-label]="'Start ' + card.overview.challenge.name"
-          (click)="startHold(card.overview.challenge.id)"
+        <app-challenge-card
+          [look]="card.look"
+          [name]="card.overview.challenge.name"
+          [dayNumber]="card.today.dayNumber"
+          [detail]="card.detail"
+          [days]="card.overview.days"
+          [streak]="card.overview.progress.currentStreak"
+          [daysComplete]="card.overview.progress.daysComplete"
+          (appLongPress)="
+            openActions({
+              challengeId: card.overview.challenge.id,
+              name: card.overview.challenge.name,
+              dayNumber: card.today.dayNumber,
+              kind: 'timed',
+            })
+          "
         >
-          START
+          <button
+            type="button"
+            class="card-action"
+            [class.is-done]="card.today.status === 'complete'"
+            [attr.aria-label]="'Start ' + card.overview.challenge.name"
+            (click)="startHold(card.overview.challenge.id)"
+          >
+            START
+          </button>
+        </app-challenge-card>
+        <button
+          swipe-action
+          type="button"
+          class="swipe-share"
+          [attr.aria-label]="'Share ' + card.overview.challenge.name"
+          (click)="shareTimed(card)"
+        >
+          <app-share-icon />
+          Share
         </button>
-        @if (shareOpenFor() === card.overview.challenge.id) {
-          <div card-extra class="share-row">
-            <button
-              type="button"
-              class="share-button"
-              [attr.aria-label]="'Share ' + card.overview.challenge.name"
-              (click)="shareTimed(card)"
-            >
-              <app-share-icon />
-              Share
-            </button>
-          </div>
-        }
-      </app-challenge-card>
+      </app-swipe-reveal>
     }
 
     @if (timedCards().length === 0 && checkOffCards().length === 0) {
@@ -72,61 +82,82 @@
     }
 
     @for (card of checkOffCards(); track card.overview.challenge.id) {
-      <app-challenge-card
-        [look]="card.look"
-        [name]="card.overview.challenge.name"
-        [dayNumber]="card.dayNumber"
-        [detail]="card.detail"
-        [days]="card.overview.days"
-        [streak]="card.overview.progress.currentStreak"
-        [daysComplete]="card.overview.progress.daysComplete"
-        (click)="toggleShare(card.overview.challenge.id, $event)"
+      <app-swipe-reveal
+        [class]="card.look.toneClass"
+        [open]="shareOpenFor() === card.overview.challenge.id"
+        (openChange)="setShareOpen(card.overview.challenge.id, $event)"
       >
-        @if (card.counter; as counter) {
-          <button
-            type="button"
-            class="card-action"
-            [class.is-done]="card.isDoneToday"
-            (click)="countOneMore(card)"
-          >
-            {{ counter.buttonLabel }}
-          </button>
-        } @else {
-          <a
-            class="card-action"
-            [class.is-done]="card.isDoneToday"
-            [routerLink]="['/check-in', card.overview.challenge.id]"
-            >{{ card.isDoneToday ? 'Done ✓' : 'Done' }}</a
-          >
-        }
-        @if (card.counter; as counter) {
-          <div card-extra class="counter">
-            <ol class="steps" [attr.aria-label]="card.detail">
-              @for (isCounted of counter.steps; track $index) {
-                <li class="step" [class.counted]="isCounted"></li>
-              }
-            </ol>
-            <a class="counter-link" [routerLink]="['/check-in', card.overview.challenge.id]"
-              >Count &amp; note</a
-            >
-          </div>
-        }
-        @if (shareOpenFor() === card.overview.challenge.id) {
-          <div card-extra class="share-row">
+        <app-challenge-card
+          [look]="card.look"
+          [name]="card.overview.challenge.name"
+          [dayNumber]="card.dayNumber"
+          [detail]="card.detail"
+          [days]="card.overview.days"
+          [streak]="card.overview.progress.currentStreak"
+          [daysComplete]="card.overview.progress.daysComplete"
+          (appLongPress)="
+            openActions({
+              challengeId: card.overview.challenge.id,
+              name: card.overview.challenge.name,
+              dayNumber: card.dayNumber,
+              kind: 'check-off',
+            })
+          "
+        >
+          @if (card.counter; as counter) {
             <button
               type="button"
-              class="share-button"
-              [attr.aria-label]="'Share ' + card.overview.challenge.name"
-              (click)="shareCheckOff(card)"
+              class="card-action"
+              [class.is-done]="card.isDoneToday"
+              (click)="countOneMore(card)"
             >
-              <app-share-icon />
-              Share
+              {{ counter.buttonLabel }}
             </button>
-          </div>
-        }
-      </app-challenge-card>
+          } @else {
+            <a
+              class="card-action"
+              [class.is-done]="card.isDoneToday"
+              [routerLink]="['/check-in', card.overview.challenge.id]"
+              >{{ card.isDoneToday ? 'Done ✓' : 'Done' }}</a
+            >
+          }
+          @if (card.counter; as counter) {
+            <div card-extra class="counter">
+              <ol class="steps" [attr.aria-label]="card.detail">
+                @for (isCounted of counter.steps; track $index) {
+                  <li class="step" [class.counted]="isCounted"></li>
+                }
+              </ol>
+              <a class="counter-link" [routerLink]="['/check-in', card.overview.challenge.id]"
+                >Count &amp; note</a
+              >
+            </div>
+          }
+        </app-challenge-card>
+        <button
+          swipe-action
+          type="button"
+          class="swipe-share"
+          [attr.aria-label]="'Share ' + card.overview.challenge.name"
+          (click)="shareCheckOff(card)"
+        >
+          <app-share-icon />
+          Share
+        </button>
+      </app-swipe-reveal>
     }
   </section>
+
+  @if (actionsTarget(); as target) {
+    <app-challenge-actions-sheet
+      [name]="target.name"
+      [dayNumber]="target.dayNumber"
+      [errorMessage]="actionsError()"
+      (restart)="restart(target)"
+      (delete)="delete(target)"
+      (closed)="closeActions()"
+    />
+  }
 
   @if (shareTarget(); as target) {
     <app-share-sheet [target]="target" (closed)="closeShare()" />
