@@ -130,6 +130,7 @@ app-challenge-card {
   justify-content: center;
   gap: 6px;
   border: 0;
+  border-radius: var(--radius-card); // its own rounded tile beside the card
   background: var(--tone-dim);
   color: var(--tone-ink);
   font: inherit;

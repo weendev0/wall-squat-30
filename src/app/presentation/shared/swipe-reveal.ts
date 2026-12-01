@@ -60,6 +60,8 @@ type Gesture = 'none' | 'undecided' | 'horizontal' | 'vertical';
       right: 0;
       bottom: 0;
       display: flex;
+      /* A small gap, so the action reads as its own tile next to the card's rounded edge. */
+      padding-left: 8px;
     }
     .content {
       position: relative;
