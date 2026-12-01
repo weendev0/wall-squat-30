@@ -1,4 +1,11 @@
-import { DayShareCard, CompletionShareCard, ShareDayMark, SharePalette } from '../../application';
+import {
+  DayShareCard,
+  CompletionShareCard,
+  myDayShareCard,
+  MyDayShareRow,
+  ShareDayMark,
+  SharePalette,
+} from '../../application';
 import {
   paintShareCard,
   ShareCanvas,
@@ -201,5 +208,95 @@ describe('paintShareCard', () => {
       '30 Days Challenges',
       'Completed 🏆',
     ]);
+  });
+
+  describe('My day (BR-36)', () => {
+    function row(name: string, result: string, isDone: boolean): MyDayShareRow {
+      return {
+        challengeName: name,
+        category: { label: 'Reading', icon: '' },
+        dayNumber: 8,
+        isDone,
+        result,
+        resultDetail: '',
+        summary: '',
+        currentStreak: 12,
+      };
+    }
+
+    const ROW_TONES = ['#ff8a7a', '#f5b841'];
+
+    it('writes the date, the count, each challenge with its result, and the streak', () => {
+      const canvas = new RecordingCanvas();
+      const card = myDayShareCard('2026-12-01', [
+        { ...row('Wall Squat', '1:24 ✓', true), resultDetail: 'target 1:00' },
+        row('Atomic Habits', 'Not yet', false),
+      ]);
+
+      paintShareCard(canvas, card, { ...PALETTE, rowTones: ROW_TONES }, { includeNote: false });
+
+      expect(canvas.texts.map((each) => each.text)).toEqual([
+        'MY DAY',
+        'Tue 1 Dec',
+        '1 of 2 done today',
+        '1:24 ✓',
+        'target 1:00',
+        'READING · DAY 8',
+        'Wall Squat',
+        'Not yet',
+        'READING · DAY 8',
+        'Atomic Habits',
+        '30 Days Challenges',
+        '🔥 12-day streak',
+      ]);
+      // A challenge not done yet is written in the muted colour.
+      expect(canvas.textOf('Wall Squat')?.color).toBe(PALETTE.text);
+      expect(canvas.textOf('Atomic Habits')?.color).toBe(PALETTE.textMuted);
+    });
+
+    it('splits the top band into one part per challenge, in its colour', () => {
+      const canvas = new RecordingCanvas();
+      const card = myDayShareCard('2026-12-01', [
+        row('A', 'Done ✓', true),
+        row('B', 'Done ✓', true),
+      ]);
+
+      paintShareCard(canvas, card, { ...PALETTE, rowTones: ROW_TONES }, { includeNote: false });
+
+      const bandParts = canvas.rects.filter((rect) => rect[1] === 0 && rect[3] === 18);
+      expect(bandParts.slice(-2)).toEqual([
+        [0, 0, SHARE_IMAGE_WIDTH / 2, 18],
+        [SHARE_IMAGE_WIDTH / 2, 0, SHARE_IMAGE_WIDTH / 2, 18],
+      ]);
+      expect(canvas.fills).toContain('#f5b841');
+    });
+
+    it('draws six challenges and counts the rest as "+2 more"', () => {
+      const canvas = new RecordingCanvas();
+      const rows = Array.from({ length: 8 }, (_, index) => row(`C${index + 1}`, 'Done ✓', true));
+
+      paintShareCard(canvas, myDayShareCard('2026-12-01', rows), PALETTE, { includeNote: false });
+
+      const texts = canvas.texts.map((each) => each.text);
+      expect(texts).toContain('C6');
+      expect(texts).not.toContain('C7');
+      expect(texts).toContain('+2 more');
+    });
+
+    it('shortens a name that would run into the result', () => {
+      const canvas = new RecordingCanvas();
+      const longName = 'A very long challenge name that cannot fit on one row';
+
+      paintShareCard(
+        canvas,
+        myDayShareCard('2026-12-01', [row(longName, 'Done ✓', true)]),
+        PALETTE,
+        { includeNote: false },
+      );
+
+      const name = canvas.texts.find((each) => each.text.startsWith('A very'))!.text;
+      expect(name.endsWith('…')).toBe(true);
+      expect(name.length).toBeLessThan(longName.length);
+    });
   });
 });

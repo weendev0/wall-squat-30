@@ -5,12 +5,20 @@
   <div class="title-row">
     <h1 class="screen-title">Today</h1>
     <div class="actions">
+      @if (doneTodayLabel()) {
+        <button type="button" class="round-link" aria-label="Share my day" (click)="shareMyDay()">
+          <app-share-icon />
+        </button>
+      }
       <a class="round-link" routerLink="/new-challenge" aria-label="New challenge">＋</a>
       <a class="round-link" routerLink="/settings" aria-label="Settings">⚙</a>
     </div>
   </div>
   @if (doneTodayLabel()) {
-    <p class="muted">{{ doneTodayLabel() }}</p>
+    <div class="day-summary">
+      <p class="muted">{{ doneTodayLabel() }}</p>
+      <button type="button" class="share-day-link" (click)="shareMyDay()">Share my day</button>
+    </div>
   }
 
   @if (savedNotice(); as notice) {

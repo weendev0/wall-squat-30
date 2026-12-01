@@ -13,8 +13,11 @@ export const FALLBACK_SHARE_PALETTE: SharePalette = {
   fontFamily: 'system-ui, sans-serif',
 };
 
+/** The colours read from one category class. Row colours (BR-36) come from several classes. */
+type SingleTonePalette = Omit<SharePalette, 'rowTones'>;
+
 /** Which CSS variable of styles.scss fills each part of the palette. */
-const CSS_VARIABLES: Record<keyof SharePalette, string> = {
+const CSS_VARIABLES: Record<keyof SingleTonePalette, string> = {
   background: '--color-background',
   surface: '--color-surface',
   border: '--color-border',
@@ -31,7 +34,7 @@ const CSS_VARIABLES: Record<keyof SharePalette, string> = {
  * read from styles.scss, so a share picture always matches the app.
  * `toneClass` is the category's class, such as "tone-reading".
  */
-export function readSharePalette(page: Document, toneClass: string): SharePalette {
+export function readSharePalette(page: Document, toneClass: string): SingleTonePalette {
   const probe = page.createElement('span');
   probe.className = toneClass;
   probe.hidden = true;
@@ -40,9 +43,9 @@ export function readSharePalette(page: Document, toneClass: string): SharePalett
     const styles = page.defaultView?.getComputedStyle(probe);
     const entries = Object.entries(CSS_VARIABLES).map(([part, variable]) => {
       const value = styles?.getPropertyValue(variable).trim() ?? '';
-      return [part, value || FALLBACK_SHARE_PALETTE[part as keyof SharePalette]];
+      return [part, value || FALLBACK_SHARE_PALETTE[part as keyof SingleTonePalette]];
     });
-    return Object.fromEntries(entries) as unknown as SharePalette;
+    return Object.fromEntries(entries) as unknown as SingleTonePalette;
   } finally {
     probe.remove();
   }

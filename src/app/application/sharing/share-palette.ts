@@ -17,4 +17,9 @@ export interface SharePalette {
   /** Text written in the tone, such as the category pill. */
   readonly toneInk: string;
   readonly fontFamily: string;
+  /**
+   * BR-36: one colour per challenge on the My day card, in the order of its rows.
+   * Left out for a card about one challenge, which only uses `tone`.
+   */
+  readonly rowTones?: readonly string[];
 }

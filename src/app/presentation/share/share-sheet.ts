@@ -54,6 +54,9 @@ export class ShareSheet {
   protected readonly message = signal('');
 
   protected readonly card = computed(() => this.target().card);
+  protected readonly title = computed(() =>
+    this.card().kind === 'my-day' ? 'Share my day' : 'Share your result',
+  );
   /** Only a check-in with a note offers the switch. */
   protected readonly hasNote = computed(() => {
     const card = this.card();
@@ -101,7 +104,12 @@ export class ShareSheet {
     const includeNote = this.includeNote();
     this.image.set(null);
     try {
-      const palette = readSharePalette(this.document, target.toneClass);
+      const palette = {
+        ...readSharePalette(this.document, target.toneClass),
+        rowTones: target.rowToneClasses?.map(
+          (toneClass) => readSharePalette(this.document, toneClass).tone,
+        ),
+      };
       const image = await this.renderer.render(target.card, palette, { includeNote });
       if (isCurrent()) {
         this.image.set(image);

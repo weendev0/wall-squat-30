@@ -2,18 +2,61 @@ import {
   CheckOffOverview,
   checkInShareCard,
   checkOffCompletionShareCard,
+  checkOffMyDayRow,
+  myDayShareCard,
   progressShareCard,
   ShareCard,
   TimedOverview,
   timedCompletionShareCard,
   timedDayShareCard,
+  timedMyDayRow,
 } from '../../application';
+import { LocalDate } from '../../domain';
 import { CategoryLook, challengeLook } from '../shared/challenge-category';
 
 /** A card to share and the category class its colours come from. Opens the share sheet. */
 export interface ShareTarget {
   readonly card: ShareCard;
   readonly toneClass: string;
+  /** BR-36: the category class of each row of the My day card, in the same order. */
+  readonly rowToneClasses?: readonly string[];
+}
+
+/** A running challenge and today's day number of it, as listed on Today. */
+export interface TodayEntry<TOverview> {
+  readonly overview: TOverview;
+  readonly dayNumber: number;
+}
+
+/** The app's own colour, for the parts of the My day card that belong to no one challenge. */
+const MY_DAY_TONE_CLASS = 'tone-coral';
+
+/**
+ * BR-36: the My day card: every running challenge with today's result,
+ * in the order of the Today screen (timed challenges first).
+ */
+export function myDayShareTarget(
+  today: LocalDate,
+  timed: readonly TodayEntry<TimedOverview>[],
+  checkOffs: readonly TodayEntry<CheckOffOverview>[],
+): ShareTarget {
+  const timedRows = timed.map(({ overview, dayNumber }) => {
+    const look = challengeLook(overview.challenge, overview.timedCategory);
+    return { row: timedMyDayRow(overview, dayNumber, categoryOf(look)), look };
+  });
+  const checkOffRows = checkOffs.map(({ overview, dayNumber }) => {
+    const look = challengeLook(overview.challenge, overview.customCategory);
+    return { row: checkOffMyDayRow(overview, dayNumber, categoryOf(look)), look };
+  });
+  const rows = [...timedRows, ...checkOffRows];
+  return {
+    card: myDayShareCard(
+      today,
+      rows.map((each) => each.row),
+    ),
+    toneClass: MY_DAY_TONE_CLASS,
+    rowToneClasses: rows.map((each) => each.look.toneClass),
+  };
 }
 
 /** BR-31: card B, for one done day of a check-off challenge (Today and Check-in). */

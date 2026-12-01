@@ -1,6 +1,10 @@
 import {
+  ChallengeShareCard,
   DayShareCard,
   CompletionShareCard,
+  myDayPictureRows,
+  MyDayShareCard,
+  MyDayShareRow,
   SHARE_APP_NAME,
   ShareCard,
   ShareDayMark,
@@ -18,6 +22,13 @@ const MARGIN = 84;
 const CONTENT_WIDTH = SHARE_IMAGE_WIDTH - 2 * MARGIN;
 const DOTS_PER_ROW = 15;
 const DOT_GAP = 16;
+const BAND_HEIGHT = 18;
+const FOOTER_TOP = 1220;
+
+/** BR-36: the rows of the My day card. Six fit between the title and the footer. */
+const ROWS_TOP = 340;
+const ROW_HEIGHT = 120;
+const ROW_GAP = 16;
 
 /** The drawing calls the painter uses. A real canvas has them all; tests pass a recorder. */
 export type ShareCanvas = Pick<
@@ -55,6 +66,10 @@ export function paintShareCard(
 ): void {
   const painter = new Painter(canvas, palette);
   painter.background();
+  if (card.kind === 'my-day') {
+    painter.myDay(card);
+    return;
+  }
   painter.header(card, card.kind === 'day' ? dayLabel(card) : card.dateRange);
   if (card.kind === 'day') {
     painter.dayResult(card, options.includeNote);
@@ -81,14 +96,20 @@ class Painter {
     this.canvas.fillStyle = this.palette.background;
     this.canvas.fillRect(0, 0, SHARE_IMAGE_WIDTH, SHARE_IMAGE_HEIGHT);
     this.canvas.fillStyle = this.palette.tone;
-    this.canvas.fillRect(0, 0, SHARE_IMAGE_WIDTH, 18);
+    this.canvas.fillRect(0, 0, SHARE_IMAGE_WIDTH, BAND_HEIGHT);
   }
 
   /** The category pill on the left, `rightText` on the right, the challenge name below. */
-  header(card: ShareCard, rightText: string): void {
+  header(card: ChallengeShareCard, rightText: string): void {
     const pillText = [card.category.icon, card.category.label.toUpperCase()]
       .filter((part) => part !== '')
       .join(' ');
+    this.pillAndRightText(pillText, rightText);
+    this.setFont(800, this.fittingSize(card.challengeName, 800, 84, 48));
+    this.text(card.challengeName, MARGIN, 250);
+  }
+
+  private pillAndRightText(pillText: string, rightText: string): void {
     this.setFont(800, 34);
     const pillWidth = this.canvas.measureText(pillText).width + 56;
     this.canvas.fillStyle = this.palette.toneDim;
@@ -101,9 +122,81 @@ class Painter {
       color: this.palette.textMuted,
       align: 'right',
     });
+  }
 
-    this.setFont(800, this.fittingSize(card.challengeName, 800, 84, 48));
-    this.text(card.challengeName, MARGIN, 250);
+  /**
+   * BR-36: the My day card. A band made of every challenge's colour, "MY DAY" and the date,
+   * "3 of 4 done today", one row per challenge (at most six, then "+2 more"), the footer.
+   */
+  myDay(card: MyDayShareCard): void {
+    const { shown, moreCount } = myDayPictureRows(card);
+    this.mixedBand(shown.length);
+
+    this.pillAndRightText('MY DAY', card.dateLabel);
+    this.setFont(800, 76);
+    this.text(card.title, MARGIN, 240);
+
+    shown.forEach((row, index) =>
+      this.myDayRow(row, ROWS_TOP + index * (ROW_HEIGHT + ROW_GAP), this.rowTone(index)),
+    );
+    if (moreCount > 0) {
+      const top = ROWS_TOP + shown.length * (ROW_HEIGHT + ROW_GAP) + 24;
+      this.setFont(700, 34);
+      this.text(`+${moreCount} more`, MARGIN, top, { color: this.palette.textMuted });
+    }
+    this.footer(card.bestStreak > 0 ? `🔥 ${card.bestStreak}-day streak` : '');
+  }
+
+  /** The band at the top split into equal parts, one in each challenge's colour. */
+  private mixedBand(rowCount: number): void {
+    const parts = Math.max(1, rowCount);
+    const width = SHARE_IMAGE_WIDTH / parts;
+    for (let index = 0; index < parts; index++) {
+      this.canvas.fillStyle = this.rowTone(index);
+      this.canvas.fillRect(index * width, 0, width, BAND_HEIGHT);
+    }
+  }
+
+  /** A box with a bar in the challenge's colour, its category and name, and today's result. */
+  private myDayRow(row: MyDayShareRow, top: number, tone: string): void {
+    this.canvas.fillStyle = this.palette.surface;
+    this.roundedRect(MARGIN, top, CONTENT_WIDTH, ROW_HEIGHT, 32);
+    this.canvas.fill();
+    this.canvas.fillStyle = tone;
+    this.roundedRect(MARGIN + 24, top + 24, 12, ROW_HEIGHT - 48, 6);
+    this.canvas.fill();
+
+    // A day not done yet is written in the muted colour, so the done ones stand out.
+    const color = row.isDone ? this.palette.text : this.palette.textMuted;
+    const right = SHARE_IMAGE_WIDTH - MARGIN - 32;
+    const hasDetail = row.resultDetail !== '';
+    this.setFont(800, 48);
+    this.text(row.result, right, hasDetail ? top + 48 : top + ROW_HEIGHT / 2, {
+      color,
+      align: 'right',
+    });
+    const resultWidth = this.canvas.measureText(row.result).width;
+    if (hasDetail) {
+      this.setFont(600, 26);
+      this.text(row.resultDetail, right, top + 90, {
+        color: this.palette.textMuted,
+        align: 'right',
+      });
+    }
+
+    const left = MARGIN + 64;
+    const nameWidth = right - left - Math.max(resultWidth, 160) - 32;
+    const label = [row.category.icon, row.category.label.toUpperCase(), '·', `DAY ${row.dayNumber}`]
+      .filter((part) => part !== '')
+      .join(' ');
+    this.setFont(700, 26);
+    this.text(this.cut(label, nameWidth), left, top + 40, { color: this.palette.textMuted });
+    this.setFont(800, 42);
+    this.text(this.cut(row.challengeName, nameWidth), left, top + 82, { color });
+  }
+
+  private rowTone(index: number): string {
+    return this.palette.rowTones?.[index] ?? this.palette.tone;
   }
 
   /** "Done ✓" or "8 of 8 glasses" in big type, with the note below when switched on. */
@@ -225,7 +318,7 @@ class Painter {
 
   /** A line, the app's name with a small square in the tone, and `rightText`. */
   footer(rightText: string): void {
-    const top = 1220;
+    const top = FOOTER_TOP;
     this.canvas.fillStyle = this.palette.border;
     this.canvas.fillRect(MARGIN, top, CONTENT_WIDTH, 3);
 
@@ -268,6 +361,18 @@ class Painter {
       }
     }
     return smallest;
+  }
+
+  /** `value` as it is when it fits `maxWidth`, otherwise shortened and ending in …. */
+  private cut(value: string, maxWidth: number): string {
+    if (this.canvas.measureText(value).width <= maxWidth) {
+      return value;
+    }
+    let shorter = value;
+    while (shorter.length > 1 && this.canvas.measureText(`${shorter}…`).width > maxWidth) {
+      shorter = shorter.slice(0, -1);
+    }
+    return `${shorter.trimEnd()}…`;
   }
 
   /** Splits `value` into lines that fit `maxWidth`; the last line ends in … if cut short. */
