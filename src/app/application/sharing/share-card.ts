@@ -8,6 +8,7 @@ import {
 } from '../../domain';
 import { CheckOffOverview } from '../use-cases/get-check-off-overviews.use-case';
 import { TimedOverview } from '../use-cases/get-timed-overviews.use-case';
+import { myDayCaption, MyDayShareCard } from './my-day-share-card';
 
 /** What any challenge overview has, timed or check-off: enough for a progress card. */
 interface OverviewOfDays {
@@ -84,7 +85,11 @@ export interface CompletionShareCard extends ShareCardBase {
   readonly highlight: string;
 }
 
-export type ShareCard = DayShareCard | CompletionShareCard;
+/** A card about one challenge: one day of it, or the whole finished challenge. */
+export type ChallengeShareCard = DayShareCard | CompletionShareCard;
+
+/** Every card the share sheet can send. MyDayShareCard (BR-36) shows all challenges at once. */
+export type ShareCard = ChallengeShareCard | MyDayShareCard;
 
 /** Card B for a done day of a check-off challenge (BR-31). */
 export function checkInShareCard(
@@ -207,6 +212,9 @@ export function checkOffCompletionShareCard(
  * The note is added only when `includeNote` is on.
  */
 export function shareCaption(card: ShareCard, includeNote = false): string {
+  if (card.kind === 'my-day') {
+    return myDayCaption(card);
+  }
   if (card.kind === 'completion') {
     const days = `${card.daysComplete}/${CHALLENGE_LENGTH_DAYS} days.`;
     return [`I finished my ${challengeTitle(card)}! 🏆`, days, card.highlight]
@@ -224,9 +232,8 @@ export function shareCaption(card: ShareCard, includeNote = false): string {
  * A link always opens in Safari, never in the Home Screen app, so it also says how to install.
  */
 export function shareInvite(card: ShareCard): string {
-  const goal = card.goal ? ` (${card.goal})` : '';
   return [
-    `Join me! Start your own ${challengeTitle(card)}${goal} on ${SHARE_APP_NAME}:`,
+    `Join me! Start your own ${inviteTitle(card)} on ${SHARE_APP_NAME}:`,
     SHARE_APP_URL,
     'On iPhone: open the link in Safari, then Share › Add to Home Screen.',
   ].join('\n');
@@ -242,6 +249,9 @@ export function shareMessage(card: ShareCard, includeNote = false): string {
  * the caption, a row of ✅ and ⬜ for the days so far, and the invite.
  */
 export function shareText(card: ShareCard, includeNote = false): string {
+  if (card.kind === 'my-day') {
+    return shareMessage(card); // the caption already lists every challenge
+  }
   const daysSoFar = card.kind === 'day' ? card.days.slice(0, card.dayNumber) : card.days;
   const strip = daysSoFar.map((mark) => (mark === 'done' ? '✅' : '⬜')).join('');
   return `${shareCaption(card, includeNote)}\n${strip}\n\n${shareInvite(card)}`;
@@ -249,6 +259,9 @@ export function shareText(card: ShareCard, includeNote = false): string {
 
 /** For example "30-days-water-drinking-day-8.png" or "30-days-wall-squat-completed.png". */
 export function shareFileName(card: ShareCard): string {
+  if (card.kind === 'my-day') {
+    return `30-days-my-day-${card.date}.png`;
+  }
   const slug = card.challengeName
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -257,8 +270,17 @@ export function shareFileName(card: ShareCard): string {
   return ['30-days', slug, ending].filter((part) => part !== '').join('-') + '.png';
 }
 
+/** "30-day Wall Squat challenge (target 1:00)", or just "30-day challenge" for My day. */
+function inviteTitle(card: ShareCard): string {
+  if (card.kind === 'my-day') {
+    return '30-day challenge';
+  }
+  const goal = card.goal ? ` (${card.goal})` : '';
+  return `${challengeTitle(card)}${goal}`;
+}
+
 /** "30-day Wall Squat challenge", without doubling a name that already ends in "challenge". */
-function challengeTitle(card: ShareCard): string {
+function challengeTitle(card: ChallengeShareCard): string {
   const name = card.challengeName;
   return /challenge$/i.test(name) ? `30-day ${name}` : `30-day ${name} challenge`;
 }

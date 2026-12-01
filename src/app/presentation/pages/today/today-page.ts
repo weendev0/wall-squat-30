@@ -7,6 +7,7 @@ import { ShareIcon } from '../../share/share-icon';
 import { ShareSheet } from '../../share/share-sheet';
 import {
   checkOffTodayShareTarget,
+  myDayShareTarget,
   ShareTarget,
   timedTodayShareTarget,
 } from '../../share/share-target';
@@ -65,6 +66,7 @@ interface Counter {
  * BR-31: every card can be shared at any time: today's result once done, else the progress.
  * Share sits behind the card: swipe the card left to uncover it.
  * BR-32: press and hold a card for a second to restart or delete that challenge.
+ * BR-36: Share my day (top right, and next to "3 of 4 done today") shares every challenge at once.
  */
 
 @Component({
@@ -89,7 +91,8 @@ export class TodayPage {
   private readonly sound = inject(SOUND_PLAYER);
   private readonly router = inject(Router);
 
-  protected readonly dateLabel = shortDateLabel(inject(CLOCK).today());
+  private readonly today = inject(CLOCK).today();
+  protected readonly dateLabel = shortDateLabel(this.today);
   /** BR-31: the challenge whose card shows its Share button, or null when none does. */
   protected readonly shareOpenFor = signal<string | null>(null);
   /** The card on the open share sheet, or null when it is closed. */
@@ -180,6 +183,24 @@ export class TodayPage {
 
   protected shareCheckOff(card: CheckOffCard): void {
     this.shareTarget.set(checkOffTodayShareTarget(card.overview, card.dayNumber));
+  }
+
+  /** BR-36: one picture with every running challenge and today's result for each. */
+  protected shareMyDay(): void {
+    this.shareOpenFor.set(null);
+    this.shareTarget.set(
+      myDayShareTarget(
+        this.today,
+        this.timedCards().map((card) => ({
+          overview: card.overview,
+          dayNumber: card.today.dayNumber,
+        })),
+        this.checkOffCards().map((card) => ({
+          overview: card.overview,
+          dayNumber: card.dayNumber,
+        })),
+      ),
+    );
   }
 
   protected closeShare(): void {

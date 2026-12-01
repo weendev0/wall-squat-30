@@ -1,7 +1,7 @@
 <div class="backdrop" (click)="closed.emit()"></div>
 <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="share-sheet-title">
   <div class="grab" aria-hidden="true"></div>
-  <h2 id="share-sheet-title" class="sheet-title">Share your result</h2>
+  <h2 id="share-sheet-title" class="sheet-title">{{ title() }}</h2>
 
   <div class="preview">
     @if (image(); as image) {

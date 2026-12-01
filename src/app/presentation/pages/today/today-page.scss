@@ -11,6 +11,8 @@
 
 .round-link {
   display: grid;
+  border: none;
+  cursor: pointer;
   place-items: center;
   width: 44px;
   height: 44px;
@@ -19,6 +21,24 @@
   color: var(--color-text-primary);
   font-size: 22px;
   text-decoration: none;
+}
+
+/* BR-36: "3 of 4 done today", with Share my day at the end of the line. */
+.day-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.share-day-link {
+  background: none;
+  border: none;
+  padding: 8px 0;
+  color: var(--color-accent-text);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
 }
 
 .notice {
