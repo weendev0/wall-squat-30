@@ -45,6 +45,29 @@ describe('Check-in screen', () => {
     expect(screen.currentUrl()).toBe('/today');
   });
 
+  it('BR-14: Done is saved straight away, so going back without Save keeps it', async () => {
+    const screen = await openScreen(`/check-in/${reading.id}`);
+
+    await screen.click('Done');
+    expect(screen.text()).toContain('Done and saved!');
+    await screen.click('‹ Today');
+
+    const [checkIn] = await fakes.checkIns.findAll();
+    expect(checkIn).toMatchObject({ dayNumber: 5, isMakeUp: false });
+    expect(screen.currentUrl()).toBe('/today');
+    expect(screen.text()).toContain('Done today');
+  });
+
+  it('BR-14: tapping Done! again removes the day straight away', async () => {
+    const screen = await openScreen(`/check-in/${reading.id}`);
+
+    await screen.click('Done');
+    await screen.click('Done!');
+
+    expect(await fakes.checkIns.findAll()).toEqual([]);
+    expect(screen.text()).toContain('Tap when you have read');
+  });
+
   it('opens an already done day with its note, and tapping again undoes it', async () => {
     await TestBed.inject(CheckInUseCase).execute({ challengeId: reading.id, note: 'Chapter 3' });
 

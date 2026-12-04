@@ -50,6 +50,7 @@
         [class.is-done]="done()"
         [attr.aria-pressed]="done()"
         [attr.aria-label]="done() ? 'Done, tap to undo' : 'Mark as done'"
+        [disabled]="isSaving()"
         (click)="toggleDone()"
       >
         <svg
