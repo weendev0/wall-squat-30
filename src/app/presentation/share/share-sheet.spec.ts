@@ -239,12 +239,13 @@ describe('Share sheet', () => {
     expect(screen.text()).not.toContain('Share your result');
   });
 
-  it('is not offered on Check-in before the day is saved as done', async () => {
+  it('is offered on Check-in only once the day is done', async () => {
     const screen = await openScreen(`/check-in/${reading.id}`);
-
-    await screen.click('Done'); // tapped, but not saved yet
-
     expect(screen.hasButton('Share')).toBe(false);
+
+    await screen.click('Done'); // BR-14: the big button saves straight away
+
+    expect(screen.hasButton('Share')).toBe(true);
   });
 
   it('is offered on Check-in once the day is saved as done', async () => {

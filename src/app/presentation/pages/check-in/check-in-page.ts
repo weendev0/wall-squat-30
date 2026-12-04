@@ -37,6 +37,7 @@ const DONE_VERBS: Record<CheckOffCategory, string> = {
 /**
  * Screen 14: mark a check-off day as done, with an optional note.
  * - BR-14: one Done per day; tapping the big button again undoes it.
+ *   The big button saves straight away, so leaving with ‹ Today never loses a Done.
  * - BR-23: a counted challenge, such as 8 glasses of water, shows − and + instead;
  *   reaching the goal plays the chime, and saving a count of 0 removes the day.
  * - BR-15: the note is saved with the Done and can be changed later.
@@ -112,7 +113,7 @@ export class CheckInPage {
     }
     const verb = DONE_VERBS[this.overview().challenge.category];
     return this.done()
-      ? 'Done! A short chime played. Tap again to undo.'
+      ? 'Done and saved! Tap again to undo.'
       : `Tap when you have ${verb}. A short chime confirms it.`;
   });
 
@@ -120,13 +121,18 @@ export class CheckInPage {
     this.shareTarget.set(checkInShareTarget(this.overview(), this.dayNumber()));
   }
 
-  protected toggleDone(): void {
+  /** BR-14: the big button saves the day straight away; Save is only needed for the note. */
+  protected async toggleDone(): Promise<void> {
     const markingDone = !this.done();
     this.done.set(markingDone);
     if (markingDone) {
       // iOS only plays sound that starts inside a tap, so unlock right here.
       void this.sound.unlock();
       this.sound.playChime();
+    }
+    const isSaved = await this.runSaving(() => this.storeDay());
+    if (!isSaved) {
+      this.done.set(!markingDone);
     }
   }
 
@@ -149,27 +155,45 @@ export class CheckInPage {
     return this.done() ? 1 : 0;
   });
 
+  /** Keeps the day and its note, then goes back. */
   protected async save(): Promise<void> {
+    await this.runSaving(async () => {
+      await this.storeDay();
+      await this.goBack();
+    });
+  }
+
+  /** Writes the day as it shows now: done (with the note) or not done. */
+  private async storeDay(): Promise<void> {
+    const challengeId = this.challengeId();
+    const count = this.countToSave();
+    if (count > 0) {
+      await this.store.checkIn({
+        challengeId,
+        dayNumber: this.dayNumber(),
+        note: this.note(),
+        count,
+      });
+    } else if (this.existing() !== null) {
+      await this.store.undoCheckIn(challengeId, this.dayNumber());
+    }
+  }
+
+  /**
+   * Runs a save while the buttons are disabled, so a double tap saves once.
+   * Shows the error and returns false when it fails.
+   */
+  private async runSaving(action: () => Promise<void>): Promise<boolean> {
     this.isSaving.set(true);
     this.errorMessage.set('');
-    const challengeId = this.challengeId();
     try {
-      const count = this.countToSave();
-      if (count > 0) {
-        await this.store.checkIn({
-          challengeId,
-          dayNumber: this.dayNumber(),
-          note: this.note(),
-          count,
-        });
-      } else if (this.existing() !== null) {
-        await this.store.undoCheckIn(challengeId, this.dayNumber());
-      }
-      await this.goBack();
+      await action();
+      return true;
     } catch (error) {
       this.errorMessage.set(
         error instanceof DomainError ? error.message : 'Could not save. Try again.',
       );
+      return false;
     } finally {
       this.isSaving.set(false);
     }
