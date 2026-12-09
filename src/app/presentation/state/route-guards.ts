@@ -49,14 +49,28 @@ export const loadChallenges: CanActivateFn = async () => {
   return true;
 };
 
-/** Check-in needs a running check-off challenge with a day to record (BR-14). */
+/**
+ * Check-in needs a running check-off challenge with a day to record (BR-14).
+ * A ?day=n must be today or an earlier day of the challenge (BR-17, BR-37).
+ */
 export const requireCheckOffDay: CanActivateFn = async (route: ActivatedRouteSnapshot) => {
   const router = inject(Router);
   const store = inject(CheckOffStore);
   await store.load();
-  const overview = store.find(challengeIdOf(route));
-  return overview?.todayDayNumber ? true : router.createUrlTree(['/today']);
+  const todayDayNumber = store.find(challengeIdOf(route))?.todayDayNumber ?? null;
+  const isValidDay = todayDayNumber !== null && isDayUpTo(route, todayDayNumber);
+  return isValidDay ? true : router.createUrlTree(['/today']);
 };
+
+/** True when ?day=n is left out, or is a whole day from 1 up to `lastDay`. */
+function isDayUpTo(route: ActivatedRouteSnapshot, lastDay: number): boolean {
+  const day = route.queryParamMap.get('day');
+  if (day === null) {
+    return true;
+  }
+  const dayNumber = Number(day);
+  return Number.isInteger(dayNumber) && dayNumber >= 1 && dayNumber <= lastDay;
+}
 
 /** The timer and Add attempt need a running timed challenge with a day to record into. */
 export const requireChallengeDay: CanActivateFn = async (route: ActivatedRouteSnapshot) => {

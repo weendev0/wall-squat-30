@@ -43,6 +43,8 @@ const DONE_VERBS: Record<CheckOffCategory, string> = {
  * - BR-15: the note is saved with the Done and can be changed later.
  * - BR-16: marking Done plays a short chime.
  * - BR-17: opened with ?day=n for an earlier day, it makes that day up.
+ * - BR-37: opened with ?day=n from the Progress grid, it changes that day: its Done,
+ *   count or note. Save and ‹ go back to Progress.
  * - BR-31: once the day is saved as done, it can be shared.
  */
 @Component({
@@ -59,7 +61,7 @@ export class CheckInPage {
 
   /** From the address /check-in/:challengeId. */
   readonly challengeId = input.required<string>();
-  /** From ?day=n, only when making up an earlier day. */
+  /** From ?day=n, when a day is opened from Progress (BR-17, BR-37). */
   readonly day = input<string>();
 
   protected readonly challengeLength = CHALLENGE_LENGTH_DAYS;
@@ -72,7 +74,8 @@ export class CheckInPage {
     challengeLook(this.overview().challenge, this.overview().customCategory),
   );
   protected readonly isCounted = computed(() => isCountedGoal(this.overview().challenge.dailyGoal));
-  protected readonly isMakeUp = computed(() => this.day() !== undefined);
+  /** BR-37: opened from the Progress grid, so going back returns there. */
+  protected readonly isFromProgress = computed(() => this.day() !== undefined);
 
   protected readonly dayNumber = computed(() =>
     Number(this.day() ?? this.overview().todayDayNumber),
@@ -86,6 +89,29 @@ export class CheckInPage {
   private readonly existing = computed(
     () =>
       this.overview().checkIns.find((checkIn) => checkIn.dayNumber === this.dayNumber()) ?? null,
+  );
+
+  /**
+   * BR-17: shows "make-up" for an earlier day, unless it was already done on time,
+   * because changing an on-time Done keeps it on time.
+   */
+  protected readonly isMakeUp = computed(() => {
+    const existing = this.existing();
+    if (existing !== null && isCheckInDone(this.overview().challenge, existing)) {
+      return existing.isMakeUp;
+    }
+    return this.dayNumber() < (this.overview().todayDayNumber ?? 0);
+  });
+
+  /** "‹ Today" or "‹ Progress": where the back link and Save go. */
+  protected readonly backLink = computed(() =>
+    this.isFromProgress()
+      ? {
+          label: '‹ Progress',
+          path: ['/progress'],
+          queryParams: { challenge: this.challengeId() },
+        }
+      : { label: '‹ Today', path: ['/today'], queryParams: {} },
   );
 
   /** What the big button shows. Starts from what is saved, then follows the user's taps. */
@@ -199,12 +225,9 @@ export class CheckInPage {
     }
   }
 
-  /** A make-up came from Progress, so it goes back there; today's Done goes back to Today. */
+  /** Goes back where the day was opened from: Progress or Today. */
   private async goBack(): Promise<void> {
-    if (this.isMakeUp()) {
-      await this.router.navigate(['/progress'], { queryParams: { challenge: this.challengeId() } });
-    } else {
-      await this.router.navigate(['/today']);
-    }
+    const { path, queryParams } = this.backLink();
+    await this.router.navigate(path, { queryParams });
   }
 }

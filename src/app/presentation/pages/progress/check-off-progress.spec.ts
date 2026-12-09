@@ -60,6 +60,29 @@ describe('Progress and History of a check-off challenge', () => {
     expect(screen.currentUrl()).toBe(`/check-in/${reading.id}?day=1`);
   });
 
+  it('BR-37: opens a past done day on Check-in to change it', async () => {
+    const screen = await openScreen(`/progress?challenge=${reading.id}`);
+    const day2 =
+      screen.harness.routeNativeElement!.querySelector<HTMLAnchorElement>(
+        'a[aria-label^="Day 2,"]',
+      )!;
+
+    expect(day2.getAttribute('aria-label')).toBe('Day 2, done, has a note');
+    day2.click();
+    await screen.harness.fixture.whenStable();
+    await screen.harness.fixture.whenStable();
+
+    expect(screen.currentUrl()).toBe(`/check-in/${reading.id}?day=2`);
+  });
+
+  it('BR-37: lets today and earlier days be tapped, but not upcoming days', async () => {
+    const screen = await openScreen(`/progress?challenge=${reading.id}`);
+    const links = screen.harness.routeNativeElement!.querySelectorAll('.grid a');
+
+    expect(links.length).toBe(5); // days 1 to 5, today is day 5
+    expect(screen.text()).toContain('Tap a day to change its Done or note.');
+  });
+
   it('BR-15: lists every Done with its note in History, newest first', async () => {
     const screen = await openScreen(`/history?challenge=${reading.id}`);
 
