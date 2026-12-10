@@ -1,4 +1,5 @@
 import Dexie, { EntityTable } from 'dexie';
+import { PendingChange } from '../../application';
 import {
   Attempt,
   Challenge,
@@ -40,6 +41,7 @@ export class WallSquatDatabase extends Dexie {
   checkIns!: EntityTable<CheckIn, 'id'>;
   timedCategories!: EntityTable<StoredTimedCategory, 'id'>;
   checkOffCategories!: EntityTable<StoredCheckOffCategory, 'id'>;
+  syncOutbox!: EntityTable<PendingChange, 'key'>;
 
   constructor(name: string = DATABASE_NAME) {
     super(name);
@@ -109,6 +111,12 @@ export class WallSquatDatabase extends Dexie {
           .toCollection()
           .modify((category) => upgradeTimedCategoryToVersion6(category)),
       );
+
+    // Version 7 (Google Sheet sync, BR-38): the "to send" list. A new table only, so no
+    // upgrade step: records saved before are added when the user starts syncing (BR-40).
+    this.version(7).stores({
+      syncOutbox: 'key, kind',
+    });
   }
 }
 
