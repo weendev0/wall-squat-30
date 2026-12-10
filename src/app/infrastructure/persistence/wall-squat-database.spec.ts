@@ -220,4 +220,26 @@ describe('WallSquatDatabase upgrades', () => {
     ]);
     upgraded.close();
   });
+  it('version 6 to 7: keeps every record and starts with an empty "to send" list', async () => {
+    const version6 = new Dexie(name);
+    version6
+      .version(1)
+      .stores({ challenges: 'id, status, startDate', attempts: 'id, challengeId' });
+    version6.version(2).stores({ checkIns: 'id, challengeId, &[challengeId+dayNumber]' });
+    version6.version(3).stores({ timedCategories: 'id, order' });
+    version6.version(4).stores({ checkOffCategories: 'id, order' });
+    version6.version(5).stores({});
+    version6.version(6).stores({});
+    await version6
+      .table('timedCategories')
+      .put({ id: 't1', name: 'Plank', tone: 'lilac', order: 0 });
+    version6.close();
+
+    const upgraded = new WallSquatDatabase(name);
+    const categories = new DexieTimedCategoryRepository(upgraded);
+
+    expect(await categories.findAll()).toEqual([{ id: 't1', name: 'Plank', tone: 'lilac' }]);
+    expect(await upgraded.syncOutbox.count()).toBe(0);
+    upgraded.close();
+  });
 });
