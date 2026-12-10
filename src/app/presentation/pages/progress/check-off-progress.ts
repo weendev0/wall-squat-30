@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BadgeShelf } from '../../shared/badge-shelf';
@@ -23,16 +24,20 @@ interface CheckOffCell {
   readonly hasNote: boolean;
   /** BR-27: the day's amount on the scale, such as 3/8. Null when nothing was counted. */
   readonly amount: DayAmount | null;
+  /** BR-37: a day up to today can be opened on Check-in to change it. */
+  readonly canChange: boolean;
   readonly accessibleLabel: string;
 }
 
 /**
  * Screen 15: the 30-day grid of a Reading, Course or Study challenge (BR-14 to BR-18).
+ * BR-37: while the challenge runs, tapping today or an earlier day opens it on Check-in,
+ * so a past Done, note or count can be changed, added or taken back.
  * Shares its look with the timed Progress screen (same stylesheet).
  */
 @Component({
   selector: 'app-check-off-progress',
-  imports: [BadgeShelf, RouterLink],
+  imports: [BadgeShelf, NgTemplateOutlet, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './check-off-progress.html',
   styleUrl: './progress-page.scss',
@@ -57,9 +62,13 @@ export class CheckOffProgress {
     const { challenge, checkIns, days, todayDayNumber } = this.overview();
     return days.map((day) => {
       const checkIn = checkIns.find(({ dayNumber }) => dayNumber === day.dayNumber);
-      return toCell(day, todayDayNumber, countedAmount(challenge, checkIn));
+      const canChange = todayDayNumber !== null && day.dayNumber <= todayDayNumber;
+      return toCell(day, todayDayNumber, countedAmount(challenge, checkIn), canChange);
     });
   });
+
+  /** BR-37: days can only be changed while the challenge is still running. */
+  protected readonly isRunning = computed(() => this.overview().todayDayNumber !== null);
 
   /** BR-17: the earliest missed day, while the challenge is still running. */
   protected readonly makeUpDay = computed<number | null>(() => {
@@ -81,6 +90,7 @@ function toCell(
   day: DayResult,
   todayDayNumber: number | null,
   amount: DayAmount | null,
+  canChange: boolean,
 ): CheckOffCell {
   const caption = amount?.shortLabel ?? defaultCaption(day.status);
   const extras = [
@@ -99,6 +109,7 @@ function toCell(
     isMadeUp: day.completedByMakeUp,
     hasNote: day.hasNote,
     amount,
+    canChange,
     accessibleLabel: `Day ${day.dayNumber}, ${spokenStatus(day.status)}${extras}`,
   };
 }

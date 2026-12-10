@@ -1,6 +1,8 @@
 @let challenge = overview().challenge;
 <main class="screen" [class]="look().toneClass">
-  <a class="back-link" routerLink="/today">‹ Today</a>
+  <a class="back-link" [routerLink]="backLink().path" [queryParams]="backLink().queryParams">{{
+    backLink().label
+  }}</a>
   <div class="meta">
     <span class="category-pill">
       @if (look().icon) {

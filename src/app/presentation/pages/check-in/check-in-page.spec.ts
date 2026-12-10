@@ -93,6 +93,59 @@ describe('Check-in screen', () => {
     expect(screen.currentUrl()).toBe(`/progress?challenge=${reading.id}`);
   });
 
+  describe('BR-37: changing an earlier day from Progress', () => {
+    beforeEach(async () => {
+      fakes.clock.currentDate = '2026-11-24'; // Day 2, done on time
+      await TestBed.inject(CheckInUseCase).execute({ challengeId: reading.id, note: 'Chapter 1' });
+      fakes.clock.currentDate = '2026-11-27'; // Day 5
+    });
+
+    it('opens the past Done with its note, not as a make-up', async () => {
+      const screen = await openScreen(`/check-in/${reading.id}?day=2`);
+
+      expect(screen.text()).toContain('Day 2 of 30 · Tue 24 Nov');
+      expect(screen.text()).not.toContain('make-up');
+      expect(screen.text()).toContain('Done!');
+      expect(screen.harness.routeNativeElement!.querySelector('textarea')!.value).toBe('Chapter 1');
+    });
+
+    it('saves a changed note and keeps the day on time', async () => {
+      const screen = await openScreen(`/check-in/${reading.id}?day=2`);
+
+      typeNote(screen, 'Chapter 1 and 2');
+      await screen.click('Save');
+
+      const [checkIn] = await fakes.checkIns.findAll();
+      expect(checkIn).toMatchObject({ dayNumber: 2, note: 'Chapter 1 and 2', isMakeUp: false });
+      expect(screen.currentUrl()).toBe(`/progress?challenge=${reading.id}`);
+    });
+
+    it('takes back a past Done straight away', async () => {
+      const screen = await openScreen(`/check-in/${reading.id}?day=2`);
+
+      await screen.click('Done!');
+
+      expect(await fakes.checkIns.findAll()).toEqual([]);
+    });
+
+    it('goes back to Progress with ‹ Progress', async () => {
+      const screen = await openScreen(`/check-in/${reading.id}?day=2`);
+
+      await screen.click('‹ Progress');
+
+      expect(screen.currentUrl()).toBe(`/progress?challenge=${reading.id}`);
+    });
+  });
+
+  it.each(['6', '0', 'abc'])(
+    'goes to Today for a day that cannot be changed (?day=%s)',
+    async (day) => {
+      const screen = await openScreen(`/check-in/${reading.id}?day=${day}`);
+
+      expect(screen.currentUrl()).toBe('/today');
+    },
+  );
+
   it('goes to Today for a challenge that does not exist', async () => {
     const screen = await openScreen('/check-in/missing');
 

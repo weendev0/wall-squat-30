@@ -32,26 +32,49 @@
       class="cell"
       [class]="cell.status"
       [class.today]="cell.isToday"
-      [attr.aria-label]="cell.accessibleLabel"
+      [attr.aria-label]="cell.canChange ? null : cell.accessibleLabel"
     >
-      <span class="cell-number">{{ cell.dayNumber }}</span>
-      <span class="cell-caption">{{ cell.caption }}</span>
-      @if (cell.amount; as amount) {
-        @if (!amount.isDone) {
-          <span class="cell-scale" aria-hidden="true">
-            <span class="cell-scale-fill" [style.width.%]="amount.share * 100"></span>
-          </span>
-        }
-      }
-      @if (cell.isMadeUp) {
-        <span class="marker made-up" title="Made up later" aria-hidden="true">↺</span>
-      }
-      @if (cell.hasNote) {
-        <span class="marker manual" title="Has a note" aria-hidden="true">✎</span>
+      @if (cell.canChange) {
+        <!-- BR-37: today and earlier days open on Check-in to change them. -->
+        <a
+          class="cell-link"
+          [routerLink]="['/check-in', current.challenge.id]"
+          [queryParams]="{ day: cell.dayNumber }"
+          [attr.aria-label]="cell.accessibleLabel"
+        >
+          <ng-container *ngTemplateOutlet="cellContent; context: { $implicit: cell }" />
+        </a>
+      } @else {
+        <ng-container *ngTemplateOutlet="cellContent; context: { $implicit: cell }" />
       }
     </li>
   }
 </ol>
+
+<!-- What a day square shows, whether it can be tapped or not. -->
+<ng-template #cellContent let-cell>
+  <span class="cell-number">{{ cell.dayNumber }}</span>
+  <span class="cell-caption">{{ cell.caption }}</span>
+  @if (cell.amount; as amount) {
+    @if (!amount.isDone) {
+      <span class="cell-scale" aria-hidden="true">
+        <span class="cell-scale-fill" [style.width.%]="amount.share * 100"></span>
+      </span>
+    }
+  }
+  @if (cell.isMadeUp) {
+    <span class="marker made-up" title="Made up later" aria-hidden="true">↺</span>
+  }
+  @if (cell.hasNote) {
+    <span class="marker manual" title="Has a note" aria-hidden="true">✎</span>
+  }
+</ng-template>
+
+@if (isRunning()) {
+  <p class="muted small grid-hint">
+    Tap a day to change its Done{{ isCounted() ? ', count' : '' }} or note.
+  </p>
+}
 
 <ul class="legend" aria-label="Legend">
   <li><span class="swatch complete"></span>Done</li>
