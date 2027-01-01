@@ -10,8 +10,11 @@ import {
 } from '../ports';
 import { sheetColumns } from './sheet-columns';
 
-/** The most records sent in one call (BR-39); the Apps Script refuses more. */
-export const MAX_RECORDS_PER_PUSH = 200;
+/**
+ * How many records go in one call. The Apps Script accepts up to 200 (BR-39); smaller
+ * batches let the first copy's progress bar move while it sends.
+ */
+export const MAX_RECORDS_PER_PUSH = 50;
 
 export interface SendResult {
   readonly sent: number;
@@ -32,7 +35,8 @@ export class SendPendingChangesUseCase {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  async execute(): Promise<SendResult> {
+  /** `onBatchSent` is called after each batch the sheet confirmed, e.g. to move a progress bar. */
+  async execute(onBatchSent: () => Promise<void> | void = () => {}): Promise<SendResult> {
     const account = this.accounts.load();
     if (account === null) {
       return { sent: 0, waiting: await this.outbox.count() };
@@ -47,6 +51,7 @@ export class SendPendingChangesUseCase {
       const accepted = new Set(await this.gateway.push(account.email, outgoing));
       await this.outbox.remove(batch.filter((change) => accepted.has(change.key)));
       sent += accepted.size;
+      await onBatchSent();
     }
 
     this.accounts.save({ ...account, lastSavedAt: this.now().toISOString() });

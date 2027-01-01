@@ -64,7 +64,7 @@ describe('Keep your progress safe screen (BR-37, BR-40, BR-43)', () => {
     expect(screen.text()).toMatch(/Challenges 1 Timed attempts 1/);
     expect(fakes.syncAccounts.account?.email).toBe('ween@example.com');
     expect(fakes.syncGateway.sheet.get('ween@example.com')?.size).toBe(2);
-    expect(screen.text()).toContain('2 of 2 sent');
+    expect(screen.text()).toContain('All 2 saved to the sheet.');
   });
 
   it('says when the sheet could not be reached, and keeps the user on the check step', async () => {

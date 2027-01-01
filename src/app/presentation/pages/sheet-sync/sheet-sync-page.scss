@@ -56,8 +56,10 @@
 }
 
 .link-button {
-  display: block;
-  text-align: center;
+  // A link styled as a button: centre its label like a real button.
+  display: flex;
+  align-items: center;
+  justify-content: center;
   text-decoration: none;
 }
 

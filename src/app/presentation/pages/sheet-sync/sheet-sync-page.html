@@ -99,9 +99,11 @@
       <p class="muted small" role="status">
         @if (sync.status() === 'error') {
           Couldn't reach the sheet, trying again. {{ sentCount() }} of {{ copy.queued }} sent.
+        } @else if (sentCount() === copy.queued) {
+          All {{ copy.queued }} saved to the sheet.
         } @else {
-          {{ sentCount() }} of {{ copy.queued }} sent. You can keep using the app; it carries on in
-          the background.
+          Sending… {{ sentCount() }} of {{ copy.queued }} sent. You can keep using the app; it
+          carries on in the background.
         }
       </p>
       <a class="button-primary link-button" routerLink="/today">Continue to Today</a>

@@ -141,17 +141,22 @@ describe('Google Sheet sync use cases', () => {
       ]);
     });
 
-    it('sends in batches of at most 200', async () => {
+    it('sends in batches of at most 50, reporting after each one', async () => {
       accounts.save({ email: 'ween@example.com', lastSavedAt: null });
-      for (let i = 0; i < MAX_RECORDS_PER_PUSH + 5; i++) {
+      for (let i = 0; i < MAX_RECORDS_PER_PUSH * 2 + 5; i++) {
         records.put('attempt', { ...attempt, id: `a${i}` });
         outbox.add('attempt', `a${i}`, '2026-12-10T08:00:00.000Z');
       }
 
-      const result = await send.execute();
+      const waitingAfterEachBatch: number[] = [];
 
-      expect(gateway.pushes.map((batch) => batch.length)).toEqual([200, 5]);
-      expect(result).toEqual({ sent: 205, waiting: 0 });
+      const result = await send.execute(async () => {
+        waitingAfterEachBatch.push(await outbox.count());
+      });
+
+      expect(gateway.pushes.map((batch) => batch.length)).toEqual([50, 50, 5]);
+      expect(waitingAfterEachBatch).toEqual([55, 5, 0]);
+      expect(result).toEqual({ sent: 105, waiting: 0 });
     });
 
     it('keeps everything waiting when there is no signal', async () => {
