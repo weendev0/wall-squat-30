@@ -8,6 +8,7 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:ci": "ng test --watch=false --coverage",
+    "test:apps-script": "vitest run apps-script",
     "build:pages": "ng build --base-href /wall-squat-30/ && cp dist/wall-squat-30/browser/index.html dist/wall-squat-30/browser/404.html && node tools/make-reminder-files.mjs dist/wall-squat-30/browser"
   },
   "private": true,

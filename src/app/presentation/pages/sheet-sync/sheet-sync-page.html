@@ -1,0 +1,110 @@
+<main class="screen">
+  @switch (step()) {
+    @case ('email') {
+      <a class="back-link" routerLink="/settings">‹ Settings</a>
+      <div class="badge" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="18" height="18" rx="4" fill="#1e8e5a" />
+          <path d="M7 8h10M7 12h10M7 16h10M12 8v8" stroke="#fff" stroke-width="1.6" />
+        </svg>
+      </div>
+      <h1 class="screen-title">Keep your progress safe</h1>
+      <p class="muted">
+        Save your challenges to the 30 Days sheet so you can get them back on a new phone.
+      </p>
+      <form class="stack" (submit)="$event.preventDefault(); next()">
+        <label class="field-label" for="sync-email">Your email</label>
+        <input
+          id="sync-email"
+          class="text-field"
+          type="email"
+          inputmode="email"
+          autocomplete="email"
+          autocapitalize="off"
+          spellcheck="false"
+          aria-label="Email"
+          placeholder="name@example.com"
+          [value]="email()"
+          (input)="typeEmail($event)"
+        />
+        @if (showEmailHint()) {
+          <p class="hint" role="alert">Check the email address.</p>
+        }
+        <p class="muted small">
+          Your email and records are stored in a Google Sheet that the app's owner keeps and can
+          see. Anyone who types the same email into the app can see and change these records.
+        </p>
+        <button type="submit" class="button-primary" [disabled]="!isEmailValid()">Next</button>
+      </form>
+      <a class="button-quiet link-button" routerLink="/today">Not now</a>
+    }
+
+    @case ('confirm') {
+      <h1 class="screen-title">Is this right?</h1>
+      <p class="card big-email">{{ email() }}</p>
+      <p class="muted">
+        Your records are saved under this email. Use the same email on a new phone to get them back.
+      </p>
+      <p class="card warning">
+        Keep your email to yourself: anyone who types it into the app can see and change these
+        records.
+      </p>
+      @if (errorMessage()) {
+        <p class="hint" role="alert">{{ errorMessage() }}</p>
+      }
+      <button type="button" class="button-primary" [disabled]="isStarting()" (click)="confirm()">
+        {{ isStarting() ? 'Checking the sheet…' : 'Yes, start saving' }}
+      </button>
+      <button type="button" class="button-quiet" [disabled]="isStarting()" (click)="changeEmail()">
+        Change email
+      </button>
+    }
+
+    @case ('copying') {
+      @let copy = result()!;
+      <h1 class="screen-title">Copying your history</h1>
+      @if (copy.restored) {
+        <p class="muted">Your records came back from the sheet. Found on this phone now:</p>
+      } @else {
+        <p class="muted">Found on this phone:</p>
+      }
+      <dl class="card rows">
+        <div class="row">
+          <dt>Challenges</dt>
+          <dd>{{ copy.counts.challenges }}</dd>
+        </div>
+        <div class="row">
+          <dt>Timed attempts</dt>
+          <dd>{{ copy.counts.attempts }}</dd>
+        </div>
+        <div class="row">
+          <dt>Check-ins</dt>
+          <dd>{{ copy.counts.checkIns }}</dd>
+        </div>
+        <div class="row">
+          <dt>Own categories</dt>
+          <dd>{{ copy.counts.categories }}</dd>
+        </div>
+      </dl>
+      <div
+        class="meter"
+        role="progressbar"
+        aria-label="Records sent"
+        [attr.aria-valuenow]="sentCount()"
+        aria-valuemin="0"
+        [attr.aria-valuemax]="copy.queued"
+      >
+        <span [style.width.%]="progressPercent()"></span>
+      </div>
+      <p class="muted small" role="status">
+        @if (sync.status() === 'error') {
+          Couldn't reach the sheet, trying again. {{ sentCount() }} of {{ copy.queued }} sent.
+        } @else {
+          {{ sentCount() }} of {{ copy.queued }} sent. You can keep using the app; it carries on in
+          the background.
+        }
+      </p>
+      <a class="button-primary link-button" routerLink="/today">Continue to Today</a>
+    }
+  }
+</main>

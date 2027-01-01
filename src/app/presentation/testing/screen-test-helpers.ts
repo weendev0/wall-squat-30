@@ -3,6 +3,7 @@ import { provideRouter, Router, withComponentInputBinding } from '@angular/route
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
 import { provideWallSquatTesting } from '../../composition/testing/provide-wall-squat-testing';
+import { SHEET_SYNC_PROMPT_STORAGE } from '../state/sheet-sync-store';
 import { THEME_STORAGE } from '../state/theme-store';
 
 /**
@@ -17,6 +18,7 @@ export function setUpApp(today = '2026-11-16') {
       provideRouter(routes, withComponentInputBinding()),
       // Screen tests never touch the real browser storage.
       { provide: THEME_STORAGE, useValue: null },
+      { provide: SHEET_SYNC_PROMPT_STORAGE, useValue: null },
     ],
   });
   return fakes;

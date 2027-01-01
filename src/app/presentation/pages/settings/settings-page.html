@@ -18,6 +18,63 @@
     </div>
   </section>
 
+  @if (sheetSync.isEnabled) {
+    <section aria-labelledby="sheet-heading">
+      <h2 id="sheet-heading" class="field-label">Saved to sheet</h2>
+      @if (sheetSync.account(); as account) {
+        <dl class="card rows">
+          <div class="row">
+            <dt>Saved to sheet</dt>
+            <dd><span class="tag">On</span></dd>
+          </div>
+          <div class="row">
+            <dt>Email</dt>
+            <dd class="muted email">{{ account.email }}</dd>
+          </div>
+          <div class="row">
+            <dt>Last saved</dt>
+            <dd class="muted">{{ lastSaved() }}</dd>
+          </div>
+          <div class="row">
+            <dt>Waiting</dt>
+            <dd>
+              <span class="tag" [class.tag-wait]="sheetSync.waiting() > 0">
+                {{ sheetSync.waiting() }}
+              </span>
+            </dd>
+          </div>
+        </dl>
+        @if (sheetSync.status() === 'error') {
+          <p class="muted small note" role="status">Couldn't reach the sheet, trying again.</p>
+        }
+        <button
+          type="button"
+          class="button-quiet"
+          [disabled]="sheetSync.status() === 'sending'"
+          (click)="sheetSync.sendNow()"
+        >
+          {{ sheetSync.status() === 'sending' ? 'Saving…' : 'Save now' }}
+        </button>
+        <p class="muted small note">
+          New phone? Sign in with the same email and your challenges come back.
+        </p>
+        <button type="button" class="button-quiet danger" (click)="isConfirmingSignOut.set(true)">
+          Sign out of this phone
+        </button>
+      } @else {
+        <a class="card rows row-link keep-safe" routerLink="/sheet-sync">
+          <span class="row">
+            <span>
+              <strong>Keep your progress safe</strong><br />
+              <span class="muted small">Save your challenges to the 30 Days sheet</span>
+            </span>
+            <span class="muted" aria-hidden="true">›</span>
+          </span>
+        </a>
+      }
+    </section>
+  }
+
   <section aria-labelledby="categories-heading">
     <h2 id="categories-heading" class="field-label">Categories</h2>
     <div class="card rows">
@@ -90,6 +147,31 @@
       <p class="muted small" role="status">{{ message() }}</p>
     }
   </section>
+
+  @if (isConfirmingSignOut()) {
+    <div class="backdrop">
+      <section
+        class="card dialog"
+        role="alertdialog"
+        aria-labelledby="sign-out-title"
+        aria-describedby="sign-out-text"
+      >
+        <h2 id="sign-out-title" class="dialog-title">Sign out of this phone?</h2>
+        <p id="sign-out-text" class="muted">
+          Your records stay on this phone, but nothing new goes to the sheet.
+          @if (sheetSync.waiting() > 0) {
+            {{ sheetSync.waiting() }} changes are not saved to the sheet yet.
+          }
+        </p>
+        <div class="dialog-actions">
+          <button type="button" class="button-quiet" (click)="isConfirmingSignOut.set(false)">
+            Cancel
+          </button>
+          <button type="button" class="button-primary" (click)="signOutOfSheet()">Sign out</button>
+        </div>
+      </section>
+    </div>
+  }
 
   @if (isConfirmingReset()) {
     <div class="backdrop">

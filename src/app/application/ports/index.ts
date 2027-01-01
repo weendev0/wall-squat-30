@@ -11,3 +11,6 @@ export * from './result-sharer';
 export * from './share-image-renderer';
 export * from './timed-category-repository';
 export * from './sync-outbox';
+export * from './sync-account-store';
+export * from './sync-gateway';
+export * from './sync-record-store';

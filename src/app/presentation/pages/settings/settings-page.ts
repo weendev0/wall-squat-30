@@ -22,7 +22,9 @@ import {
   ReminderTime,
   reminderTimeOptions,
 } from '../../../domain';
+import { timeAgo } from '../../shared/time-ago';
 import { ChallengeStore } from '../../state/challenge-store';
+import { SheetSyncStore } from '../../state/sheet-sync-store';
 import { Theme, ThemeStore } from '../../state/theme-store';
 
 const CSV_MIME_TYPE = 'text/csv';
@@ -33,7 +35,10 @@ const LOOKS: readonly { theme: Theme; label: string }[] = [
   { theme: 'dark', label: 'Dark' },
 ];
 
-/** Screen 7: the look, the daily reminder (BR-25), the CSV backup and Reset all history (BR-11). */
+/**
+ * Screen 7: the look, Saved to sheet (BR-46), the daily reminder (BR-25), the CSV backup
+ * and Reset all history (BR-11).
+ */
 @Component({
   selector: 'app-settings-page',
   imports: [RouterLink],
@@ -65,12 +70,21 @@ export class SettingsPage implements OnInit {
   protected readonly formatTime = formatReminderTime;
   protected readonly reminderMessage = signal('');
 
+  protected readonly sheetSync = inject(SheetSyncStore);
+  protected readonly lastSaved = computed(() =>
+    timeAgo(this.sheetSync.account()?.lastSavedAt ?? null),
+  );
+  protected readonly isConfirmingSignOut = signal(false);
+
   protected readonly isConfirmingReset = signal(false);
   protected readonly message = signal('');
 
   async ngOnInit(): Promise<void> {
     // PendingTasks tells Angular the screen is still loading (tests wait for it).
-    await this.pendingTasks.run(async () => this.csv.set(await this.exportCsv.execute()));
+    await this.pendingTasks.run(async () => {
+      this.csv.set(await this.exportCsv.execute());
+      await this.sheetSync.refreshWaiting();
+    });
   }
 
   protected async exportHistory(): Promise<void> {
@@ -101,6 +115,11 @@ export class SettingsPage implements OnInit {
     } catch {
       this.reminderMessage.set('Could not share the reminder. Try again.');
     }
+  }
+
+  protected signOutOfSheet(): void {
+    this.sheetSync.signOut();
+    this.isConfirmingSignOut.set(false);
   }
 
   protected async reset(): Promise<void> {
