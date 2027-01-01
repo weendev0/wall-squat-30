@@ -53,6 +53,7 @@ import { DexieAttemptRepository } from '../infrastructure/persistence/dexie-atte
 import { DexieChallengeRepository } from '../infrastructure/persistence/dexie-challenge-repository';
 import { DexieCheckInRepository } from '../infrastructure/persistence/dexie-check-in-repository';
 import { DexieCheckOffCategoryRepository } from '../infrastructure/persistence/dexie-check-off-category-repository';
+import { DexieSyncOutbox } from '../infrastructure/persistence/dexie-sync-outbox';
 import { DexieTimedCategoryRepository } from '../infrastructure/persistence/dexie-timed-category-repository';
 import { WallSquatDatabase } from '../infrastructure/persistence/wall-squat-database';
 
@@ -72,6 +73,8 @@ export const TIMED_CATEGORY_REPOSITORY = new InjectionToken<TimedCategoryReposit
 export const CHECK_OFF_CATEGORY_REPOSITORY = new InjectionToken<CheckOffCategoryRepository>(
   'CheckOffCategoryRepository',
 );
+/** The "to send" list for the Google Sheet (BR-38). One shared instance for every repository. */
+export const SYNC_OUTBOX = new InjectionToken<DexieSyncOutbox>('SyncOutbox');
 export const CLOCK = new InjectionToken<Clock>('Clock');
 export const ID_GENERATOR = new InjectionToken<IdGenerator>('IdGenerator');
 export const SOUND_PLAYER = new InjectionToken<SoundPlayer>('SoundPlayer');
@@ -84,25 +87,31 @@ export function provideWallSquat(): EnvironmentProviders {
   return makeEnvironmentProviders([
     // Ports filled with real infrastructure
     { provide: WALL_SQUAT_DATABASE, useFactory: () => new WallSquatDatabase() },
+    { provide: SYNC_OUTBOX, useFactory: () => new DexieSyncOutbox(inject(WALL_SQUAT_DATABASE)) },
     {
       provide: CHALLENGE_REPOSITORY,
-      useFactory: () => new DexieChallengeRepository(inject(WALL_SQUAT_DATABASE)),
+      useFactory: () =>
+        new DexieChallengeRepository(inject(WALL_SQUAT_DATABASE), inject(SYNC_OUTBOX)),
     },
     {
       provide: ATTEMPT_REPOSITORY,
-      useFactory: () => new DexieAttemptRepository(inject(WALL_SQUAT_DATABASE)),
+      useFactory: () =>
+        new DexieAttemptRepository(inject(WALL_SQUAT_DATABASE), inject(SYNC_OUTBOX)),
     },
     {
       provide: CHECK_IN_REPOSITORY,
-      useFactory: () => new DexieCheckInRepository(inject(WALL_SQUAT_DATABASE)),
+      useFactory: () =>
+        new DexieCheckInRepository(inject(WALL_SQUAT_DATABASE), inject(SYNC_OUTBOX)),
     },
     {
       provide: TIMED_CATEGORY_REPOSITORY,
-      useFactory: () => new DexieTimedCategoryRepository(inject(WALL_SQUAT_DATABASE)),
+      useFactory: () =>
+        new DexieTimedCategoryRepository(inject(WALL_SQUAT_DATABASE), inject(SYNC_OUTBOX)),
     },
     {
       provide: CHECK_OFF_CATEGORY_REPOSITORY,
-      useFactory: () => new DexieCheckOffCategoryRepository(inject(WALL_SQUAT_DATABASE)),
+      useFactory: () =>
+        new DexieCheckOffCategoryRepository(inject(WALL_SQUAT_DATABASE), inject(SYNC_OUTBOX)),
     },
     { provide: CLOCK, useFactory: () => new SystemClock() },
     { provide: ID_GENERATOR, useFactory: () => new RandomIdGenerator() },

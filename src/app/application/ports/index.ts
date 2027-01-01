@@ -10,3 +10,4 @@ export * from './file-sharer';
 export * from './result-sharer';
 export * from './share-image-renderer';
 export * from './timed-category-repository';
+export * from './sync-outbox';
