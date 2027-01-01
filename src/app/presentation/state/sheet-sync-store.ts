@@ -128,7 +128,7 @@ export class SheetSyncStore {
     }
     this.statusState.set('sending');
     try {
-      const { waiting } = await this.sendChanges.execute();
+      const { waiting } = await this.sendChanges.execute(() => this.refreshWaiting());
       this.waitingState.set(waiting);
       this.accountState.set(this.accounts.load());
       this.failuresInARow = 0;
