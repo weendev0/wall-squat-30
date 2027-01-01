@@ -28,3 +28,8 @@ export * from './use-cases/delete-challenge.use-case';
 export * from './use-cases/start-challenge.use-case';
 export * from './use-cases/start-check-off-challenge.use-case';
 export * from './use-cases/undo-check-in.use-case';
+export * from './sync/send-pending-changes.use-case';
+export * from './sync/sheet-columns';
+export * from './sync/start-sheet-sync.use-case';
+export * from './sync/stop-sheet-sync.use-case';
+export * from './sync/sync-retry';

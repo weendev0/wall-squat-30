@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import {
   loadChallenges,
   loadChallengesCelebratingFirst,
+  offerSheetSyncOnce,
   requireAttemptDraft,
   requireCelebration,
   requireChallengeDay,
@@ -50,6 +51,11 @@ export const routes: Routes = [
       import('./presentation/pages/settings/settings-page').then((m) => m.SettingsPage),
   },
   {
+    path: 'sheet-sync',
+    loadComponent: () =>
+      import('./presentation/pages/sheet-sync/sheet-sync-page').then((m) => m.SheetSyncPage),
+  },
+  {
     path: 'settings/categories',
     loadComponent: () =>
       import('./presentation/pages/my-categories/my-categories-page').then(
@@ -71,7 +77,7 @@ export const routes: Routes = [
   {
     path: '',
     component: TabShell,
-    canActivate: [loadChallengesCelebratingFirst],
+    canActivate: [loadChallengesCelebratingFirst, offerSheetSyncOnce],
     children: [
       {
         path: 'today',

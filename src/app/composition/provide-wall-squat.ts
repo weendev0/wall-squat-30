@@ -42,6 +42,13 @@ import {
   StartCheckOffChallengeUseCase,
   TimedCategoryRepository,
   UndoCheckInUseCase,
+  SendPendingChangesUseCase,
+  StartSheetSyncUseCase,
+  StopSheetSyncUseCase,
+  SyncAccountStore,
+  SyncGateway,
+  SyncOutbox,
+  SyncRecordStore,
 } from '../application';
 import { BrowserFileSharer } from '../infrastructure/device/browser-file-sharer';
 import { BrowserResultSharer } from '../infrastructure/device/browser-result-sharer';
@@ -55,6 +62,10 @@ import { DexieChallengeRepository } from '../infrastructure/persistence/dexie-ch
 import { DexieCheckInRepository } from '../infrastructure/persistence/dexie-check-in-repository';
 import { DexieCheckOffCategoryRepository } from '../infrastructure/persistence/dexie-check-off-category-repository';
 import { DexieSyncOutbox } from '../infrastructure/persistence/dexie-sync-outbox';
+import { DexieSyncRecordStore } from '../infrastructure/persistence/dexie-sync-record-store';
+import { AppsScriptSyncGateway } from '../infrastructure/sheet-sync/apps-script-sync-gateway';
+import { LocalSyncAccountStore } from '../infrastructure/sheet-sync/local-sync-account-store';
+import { SHEET_SYNC_CONFIG_VALUE, SheetSyncConfig } from './sheet-sync-config';
 import { DexieTimedCategoryRepository } from '../infrastructure/persistence/dexie-timed-category-repository';
 import { WallSquatDatabase } from '../infrastructure/persistence/wall-squat-database';
 
@@ -76,6 +87,12 @@ export const CHECK_OFF_CATEGORY_REPOSITORY = new InjectionToken<CheckOffCategory
 );
 /** The "to send" list for the Google Sheet (BR-38). One shared instance for every repository. */
 export const SYNC_OUTBOX = new InjectionToken<DexieSyncOutbox>('SyncOutbox');
+export const SHEET_SYNC_CONFIG = new InjectionToken<SheetSyncConfig>('SheetSyncConfig');
+export const SYNC_GATEWAY = new InjectionToken<SyncGateway>('SyncGateway');
+export const SYNC_ACCOUNT_STORE = new InjectionToken<SyncAccountStore>('SyncAccountStore');
+export const SYNC_RECORD_STORE = new InjectionToken<SyncRecordStore>('SyncRecordStore');
+/** The outbox as the sync use cases see it: read and empty only. */
+export const SYNC_OUTBOX_READER = new InjectionToken<SyncOutbox>('SyncOutboxReader');
 export const CLOCK = new InjectionToken<Clock>('Clock');
 export const ID_GENERATOR = new InjectionToken<IdGenerator>('IdGenerator');
 export const SOUND_PLAYER = new InjectionToken<SoundPlayer>('SoundPlayer');
@@ -113,6 +130,20 @@ export function provideWallSquat(): EnvironmentProviders {
       provide: CHECK_OFF_CATEGORY_REPOSITORY,
       useFactory: () =>
         new DexieCheckOffCategoryRepository(inject(WALL_SQUAT_DATABASE), inject(SYNC_OUTBOX)),
+    },
+    { provide: SYNC_OUTBOX_READER, useFactory: () => inject(SYNC_OUTBOX) },
+    { provide: SHEET_SYNC_CONFIG, useValue: SHEET_SYNC_CONFIG_VALUE },
+    {
+      provide: SYNC_GATEWAY,
+      useFactory: () => {
+        const config = inject(SHEET_SYNC_CONFIG);
+        return new AppsScriptSyncGateway(config.url, config.appVersion);
+      },
+    },
+    { provide: SYNC_ACCOUNT_STORE, useFactory: () => new LocalSyncAccountStore(browserStorage()) },
+    {
+      provide: SYNC_RECORD_STORE,
+      useFactory: () => new DexieSyncRecordStore(inject(WALL_SQUAT_DATABASE)),
     },
     { provide: CLOCK, useFactory: () => new SystemClock() },
     { provide: ID_GENERATOR, useFactory: () => new RandomIdGenerator() },
@@ -315,6 +346,32 @@ export function provideWallSquat(): EnvironmentProviders {
     },
 
     // Ask Safari to keep our data even when the phone runs low on space (spec section 5).
+    // Google Sheet sync (BR-37 to BR-50)
+    {
+      provide: StartSheetSyncUseCase,
+      useFactory: () =>
+        new StartSheetSyncUseCase(
+          inject(SYNC_GATEWAY),
+          inject(SYNC_ACCOUNT_STORE),
+          inject(SYNC_OUTBOX_READER),
+          inject(SYNC_RECORD_STORE),
+        ),
+    },
+    {
+      provide: SendPendingChangesUseCase,
+      useFactory: () =>
+        new SendPendingChangesUseCase(
+          inject(SYNC_GATEWAY),
+          inject(SYNC_ACCOUNT_STORE),
+          inject(SYNC_OUTBOX_READER),
+          inject(SYNC_RECORD_STORE),
+        ),
+    },
+    {
+      provide: StopSheetSyncUseCase,
+      useFactory: () => new StopSheetSyncUseCase(inject(SYNC_ACCOUNT_STORE)),
+    },
+
     provideAppInitializer(() => {
       void requestPersistentStorage();
     }),
@@ -326,5 +383,14 @@ async function requestPersistentStorage(): Promise<void> {
     await navigator.storage?.persist?.();
   } catch {
     // Not supported in this browser: the data is still stored, just without the extra guarantee.
+  }
+}
+
+/** The phone's localStorage, or null where the browser blocks it (private mode). */
+function browserStorage(): Storage | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
   }
 }

@@ -3,6 +3,7 @@ import { ActivatedRouteSnapshot, CanActivateFn, Router } from '@angular/router';
 import { AttemptDraftStore } from './attempt-draft-store';
 import { ChallengeStore } from './challenge-store';
 import { CheckOffStore } from './check-off-store';
+import { SheetSyncStore } from './sheet-sync-store';
 
 /**
  * Route guards decide which screen may open.
@@ -91,3 +92,9 @@ export const requireAttemptDraft: CanActivateFn = () => {
 export function challengeIdOf(route: ActivatedRouteSnapshot): string {
   return route.paramMap.get('challengeId') ?? '';
 }
+
+/** BR-47: shows "Keep your progress safe" once, the first time the app opens after the update. */
+export const offerSheetSyncOnce: CanActivateFn = () => {
+  const sheetSync = inject(SheetSyncStore);
+  return sheetSync.shouldOfferOnce() ? inject(Router).createUrlTree(['/sheet-sync']) : true;
+};

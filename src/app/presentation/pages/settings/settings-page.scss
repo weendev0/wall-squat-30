@@ -115,3 +115,31 @@
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+
+// BR-46: Saved to sheet
+.tag {
+  display: inline-block;
+  min-width: 28px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--color-study-dim);
+  color: var(--color-study-soft);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.tag-wait {
+  background: var(--color-reading-dim);
+  color: var(--color-reading-soft);
+}
+
+.email {
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.keep-safe {
+  display: block;
+  padding-block: 8px;
+}

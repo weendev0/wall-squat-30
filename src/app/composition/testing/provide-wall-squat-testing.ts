@@ -14,6 +14,12 @@ import {
   SequentialIdGenerator,
 } from '../../application/testing/fakes';
 import {
+  FakeSyncGateway,
+  InMemorySyncAccountStore,
+  InMemorySyncOutbox,
+  InMemorySyncRecordStore,
+} from '../../application/testing/sync-fakes';
+import {
   ATTEMPT_REPOSITORY,
   CHALLENGE_REPOSITORY,
   CHECK_IN_REPOSITORY,
@@ -25,7 +31,12 @@ import {
   RESULT_SHARER,
   SCREEN_WAKE_LOCK,
   SHARE_IMAGE_RENDERER,
+  SHEET_SYNC_CONFIG,
   SOUND_PLAYER,
+  SYNC_ACCOUNT_STORE,
+  SYNC_GATEWAY,
+  SYNC_OUTBOX_READER,
+  SYNC_RECORD_STORE,
   TIMED_CATEGORY_REPOSITORY,
 } from '../provide-wall-squat';
 
@@ -35,6 +46,7 @@ import {
  * Keep the returned fakes to set up data or check what happened.
  */
 export function provideWallSquatTesting(today = '2026-11-16') {
+  const syncRecords = new InMemorySyncRecordStore();
   const fakes = {
     challenges: new InMemoryChallengeRepository(),
     attempts: new InMemoryAttemptRepository(),
@@ -48,6 +60,10 @@ export function provideWallSquatTesting(today = '2026-11-16') {
     fileSharer: new FakeFileSharer(),
     resultSharer: new FakeResultSharer(),
     shareImages: new FakeShareImageRenderer(),
+    syncGateway: new FakeSyncGateway(),
+    syncAccounts: new InMemorySyncAccountStore(),
+    syncRecords,
+    syncOutbox: new InMemorySyncOutbox(syncRecords),
   };
 
   const providers: (Provider | EnvironmentProviders)[] = [
@@ -64,6 +80,15 @@ export function provideWallSquatTesting(today = '2026-11-16') {
     { provide: FILE_SHARER, useValue: fakes.fileSharer },
     { provide: RESULT_SHARER, useValue: fakes.resultSharer },
     { provide: SHARE_IMAGE_RENDERER, useValue: fakes.shareImages },
+    // The sheet sync is switched on in tests, with a pretend sheet.
+    {
+      provide: SHEET_SYNC_CONFIG,
+      useValue: { url: 'https://sheet.test/exec', appVersion: 'test' },
+    },
+    { provide: SYNC_GATEWAY, useValue: fakes.syncGateway },
+    { provide: SYNC_ACCOUNT_STORE, useValue: fakes.syncAccounts },
+    { provide: SYNC_RECORD_STORE, useValue: fakes.syncRecords },
+    { provide: SYNC_OUTBOX_READER, useValue: fakes.syncOutbox },
   ];
 
   return { providers, fakes };

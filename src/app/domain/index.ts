@@ -17,3 +17,4 @@ export * from './badges';
 export * from './target-increase';
 export * from './timed-category';
 export * from './timer-cues';
+export * from './sync-email';
