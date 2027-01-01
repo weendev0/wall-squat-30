@@ -65,12 +65,13 @@ describe('Today screen', () => {
     expect(screen.currentUrl()).toBe(`/celebration/${challengeId}`);
   });
 
-  it('shows the tab bar with Progress and History', async () => {
+  it('shows the tab bar with Calendar, Progress and History', async () => {
     const screen = await openScreen('/today');
     const tabs = screen.harness.fixture.nativeElement.querySelectorAll('nav a');
 
     expect([...tabs].map((tab) => (tab as HTMLElement).textContent?.trim())).toEqual([
       'Today',
+      'Calendar',
       'Progress',
       'History',
     ]);

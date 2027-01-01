@@ -21,6 +21,7 @@ import {
   EditTimedCategoryUseCase,
   ExportHistoryCsvUseCase,
   FileSharer,
+  GetCalendarUseCase,
   GetCheckOffCategoriesUseCase,
   GetCheckOffOverviewsUseCase,
   GetOwnTimedCategoriesUseCase,
@@ -138,6 +139,18 @@ export function provideWallSquat(): EnvironmentProviders {
           inject(CHALLENGE_REPOSITORY),
           inject(ATTEMPT_REPOSITORY),
           inject(TIMED_CATEGORY_REPOSITORY),
+          inject(CLOCK),
+        ),
+    },
+    {
+      provide: GetCalendarUseCase,
+      useFactory: () =>
+        new GetCalendarUseCase(
+          inject(CHALLENGE_REPOSITORY),
+          inject(ATTEMPT_REPOSITORY),
+          inject(CHECK_IN_REPOSITORY),
+          inject(TIMED_CATEGORY_REPOSITORY),
+          inject(CHECK_OFF_CATEGORY_REPOSITORY),
           inject(CLOCK),
         ),
     },

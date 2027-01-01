@@ -13,6 +13,7 @@ export * from './use-cases/delete-timed-category.use-case';
 export * from './use-cases/edit-check-off-category.use-case';
 export * from './use-cases/edit-timed-category.use-case';
 export * from './use-cases/export-history-csv.use-case';
+export * from './use-cases/get-calendar.use-case';
 export * from './use-cases/get-check-off-categories.use-case';
 export * from './use-cases/get-check-off-overviews.use-case';
 export * from './use-cases/get-own-timed-categories.use-case';
