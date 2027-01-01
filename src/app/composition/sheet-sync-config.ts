@@ -12,6 +12,6 @@ export interface SheetSyncConfig {
 }
 
 export const SHEET_SYNC_CONFIG_VALUE: SheetSyncConfig = {
-  url: '',
+  url: 'https://script.google.com/macros/s/AKfycbyjlcMynzjRYbrMgbtrpSm7Xm0n2oX1wYwPjpICDugwrf5sws0Cm7HH_pPjl0EZs5gPRQ/exec',
   appVersion: '2027.1',
 };
