@@ -1,0 +1,35 @@
+<section class="day" aria-labelledby="day-heading" aria-live="polite">
+  <header class="heading">
+    <h2 id="day-heading">{{ title() }}</h2>
+    <span class="summary">{{ summary() }}</span>
+  </header>
+
+  @for (row of rows(); track row.challengeId) {
+    <article class="card row" [class]="row.look.toneClass" [attr.aria-label]="row.name">
+      <div class="info">
+        <div class="meta">
+          <span class="category-pill">
+            @if (row.look.icon) {
+              <span aria-hidden="true">{{ row.look.icon }}</span>
+            }
+            {{ row.look.label }}
+          </span>
+          <span class="muted small">Day {{ row.dayNumber }} of {{ challengeLength }}</span>
+        </div>
+        <h3>{{ row.name }}</h3>
+        @if (row.detail) {
+          <p class="muted small">{{ row.detail }}</p>
+        }
+        @for (note of row.notes; track $index) {
+          <p class="muted small note">{{ note }}</p>
+        }
+        @if (row.makeUpLabel) {
+          <p class="muted small"><span aria-hidden="true">↺</span> {{ row.makeUpLabel }}</p>
+        }
+      </div>
+      <span class="status" [class.done]="row.isDone">{{ row.statusLabel }}</span>
+    </article>
+  } @empty {
+    <p class="muted">No challenge was running on this day.</p>
+  }
+</section>

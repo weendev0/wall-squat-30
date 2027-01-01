@@ -1,0 +1,38 @@
+<div class="week weekdays" aria-hidden="true">
+  @for (weekday of weekdays; track weekday) {
+    <span>{{ weekday }}</span>
+  }
+</div>
+
+<div class="week">
+  @for (cell of cells(); track cell.date) {
+    <button
+      type="button"
+      class="date"
+      [class.today]="cell.date === today()"
+      [class.all-done]="cell.isAllDone"
+      [style.grid-column-start]="$first ? firstColumn() : null"
+      [disabled]="cell.isFuture"
+      [attr.aria-label]="cell.accessibleLabel"
+      [attr.aria-pressed]="cell.date === selectedDate()"
+      [attr.aria-current]="cell.date === today() ? 'date' : null"
+      (click)="dateSelected.emit(cell.date)"
+    >
+      <span class="number">{{ cell.dayOfMonth }}</span>
+      <span class="dots">
+        @for (dot of cell.dots; track dot.challengeId) {
+          <span class="dot" [class]="dot.toneClass" [class.done]="dot.isDone"></span>
+        }
+        @if (cell.hiddenCount > 0) {
+          <span class="more">+{{ cell.hiddenCount }}</span>
+        }
+      </span>
+    </button>
+  }
+</div>
+
+<p class="legend muted">
+  <span><span class="dot tone-coral done" aria-hidden="true"></span> done</span>
+  <span><span class="dot tone-coral" aria-hidden="true"></span> not done</span>
+  <span><span class="gold" aria-hidden="true"></span> all done</span>
+</p>

@@ -79,6 +79,11 @@ export const routes: Routes = [
           import('./presentation/pages/today/today-page').then((m) => m.TodayPage),
       },
       {
+        path: 'calendar',
+        loadComponent: () =>
+          import('./presentation/pages/calendar/calendar-page').then((m) => m.CalendarPage),
+      },
+      {
         path: 'progress',
         loadComponent: () =>
           import('./presentation/pages/progress/progress-page').then((m) => m.ProgressPage),

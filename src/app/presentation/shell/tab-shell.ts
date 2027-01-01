@@ -8,7 +8,7 @@ interface Tab {
   readonly icon: string;
 }
 
-/** The three main screens, with the tab bar at the bottom (spec section 3). */
+/** The four main screens, with the tab bar at the bottom (spec section 3). */
 @Component({
   selector: 'app-tab-shell',
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
@@ -19,6 +19,7 @@ interface Tab {
 export class TabShell {
   protected readonly tabs: readonly Tab[] = [
     { label: 'Today', path: '/today', icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4v5l3 2' },
+    { label: 'Calendar', path: '/calendar', icon: 'M4 6h16v14H4zM4 10.5h16M8 3.5v4M16 3.5v4' },
     {
       label: 'Progress',
       path: '/progress',

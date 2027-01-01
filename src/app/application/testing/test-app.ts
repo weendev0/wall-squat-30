@@ -7,6 +7,7 @@ import { DeleteTimedCategoryUseCase } from '../use-cases/delete-timed-category.u
 import { EditCheckOffCategoryUseCase } from '../use-cases/edit-check-off-category.use-case';
 import { EditTimedCategoryUseCase } from '../use-cases/edit-timed-category.use-case';
 import { ExportHistoryCsvUseCase } from '../use-cases/export-history-csv.use-case';
+import { GetCalendarUseCase } from '../use-cases/get-calendar.use-case';
 import { GetCheckOffCategoriesUseCase } from '../use-cases/get-check-off-categories.use-case';
 import { GetCheckOffOverviewsUseCase } from '../use-cases/get-check-off-overviews.use-case';
 import { GetOwnTimedCategoriesUseCase } from '../use-cases/get-own-timed-categories.use-case';
@@ -66,6 +67,14 @@ export function createTestApp(startDate = '2026-11-16') {
     getCheckOffOverviews: new GetCheckOffOverviewsUseCase(
       challenges,
       checkIns,
+      checkOffCategories,
+      clock,
+    ),
+    getCalendar: new GetCalendarUseCase(
+      challenges,
+      attempts,
+      checkIns,
+      categories,
       checkOffCategories,
       clock,
     ),

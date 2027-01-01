@@ -1,0 +1,50 @@
+<main class="screen screen-in-tabs">
+  <h1 class="screen-title">Calendar</h1>
+
+  @if (errorMessage()) {
+    <p class="error-text" role="alert">{{ errorMessage() }}</p>
+  }
+
+  @if (calendar(); as calendar) {
+    <section class="card month" aria-labelledby="month-heading">
+      <header class="month-header">
+        <button
+          type="button"
+          class="arrow"
+          aria-label="Previous month"
+          [disabled]="!canGoBack()"
+          (click)="showMonth(-1)"
+        >
+          ‹
+        </button>
+        <div class="month-title">
+          <h2 id="month-heading" aria-live="polite">{{ title() }}</h2>
+          <p class="muted">{{ summary() }}</p>
+        </div>
+        <button
+          type="button"
+          class="arrow"
+          aria-label="Next month"
+          [disabled]="!canGoForward()"
+          (click)="showMonth(1)"
+        >
+          ›
+        </button>
+      </header>
+
+      <app-month-grid
+        [month]="month()"
+        [today]="calendar.today"
+        [entriesByDate]="calendar.entriesByDate"
+        [selectedDate]="selectedDate()"
+        (dateSelected)="selectedDate.set($event)"
+      />
+    </section>
+
+    @if (selectedDate(); as date) {
+      <app-day-challenges [date]="date" [entries]="selectedEntries()" />
+    } @else {
+      <p class="muted hint">Tap a day to see what you did.</p>
+    }
+  }
+</main>

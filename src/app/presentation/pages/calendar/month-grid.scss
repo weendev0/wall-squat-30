@@ -1,0 +1,100 @@
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 2px;
+}
+
+.weekdays {
+  padding: 4px 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 48px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+.number {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.all-done .number {
+  background: var(--color-award-dim);
+  color: var(--color-award-ink);
+}
+
+.today .number {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+// Comes after .today, so the picked date always shows its ring.
+.date[aria-pressed='true'] .number {
+  box-shadow: 0 0 0 2px var(--color-text-primary);
+}
+
+.dots {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 8px;
+}
+
+.dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--tone);
+  border-radius: 50%;
+
+  &.done {
+    background: var(--tone);
+  }
+}
+
+.more {
+  color: var(--color-text-secondary);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  padding-top: 10px;
+  font-size: 12px;
+}
+
+.gold {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--color-award);
+  border-radius: 50%;
+  background: var(--color-award-dim);
+  vertical-align: -2px;
+}
